@@ -36,10 +36,15 @@ class InputDriver
 		//! Holds a channel's motor on (or releases it) until changed. Drivers cap an unbroken run and insert a short gap so the motor is not driven continuously.
 		virtual void setContinuousRumble(int channel, bool continuous) = 0;
 		
+		//!Stops every motor on every channel and clears all pending rumble state
+		virtual void stopAllRumble() = 0;
+
 		//!Globally enables or disables rumble requested through setRumble().
 		void setRumbleEnabled(bool enabled) { rumbleEnabled = enabled; }
-		//!\return true if rumble is enabled
-		bool isRumbleEnabled() const { return rumbleEnabled; }
+		//!\return true if rumble is enabled (and not halted, see haltRumble())
+		bool isRumbleEnabled() const { return rumbleEnabled && !rumbleHalted; }
+		//!For good (app exit): stops every motor and keeps them off
+		void haltRumble() { rumbleHalted = true; stopAllRumble(); }
 		//!\param orientation WIIMOTE_ORIENTATION_VERTICAL or WIIMOTE_ORIENTATION_HORIZONTAL
 		void setWiimoteOrientation(int orientation) { wiimoteOrientation = orientation; }
 		//!\return the current Wiimote orientation (a WIIMOTE_ORIENTATION_* value)
@@ -47,5 +52,6 @@ class InputDriver
 	
 	protected:
 		bool rumbleEnabled = true; //!< see setRumbleEnabled()
+		bool rumbleHalted = false; //!< see haltRumble()
 		int wiimoteOrientation = WIIMOTE_ORIENTATION_VERTICAL; //!< see setWiimoteOrientation()
 };

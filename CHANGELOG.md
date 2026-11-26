@@ -3,6 +3,20 @@
 All notable changes to libgui are documented here. Versions follow
 `MAJOR.MINOR`; dates are approximate, taken from the commit history.
 
+## [Unreleased]
+
+### Changed
+
+**App exit no longer hangs on a stuck thread**
+* `Thread::JoinAll(timeoutMs = 2000)` asks every thread to stop at once and waits at most `timeoutMs` in all; a thread
+  still running then is abandoned (`Thread::abandon()`) instead of waited for forever. New `Thread::join(timeoutMs)`
+  and `ThreadDriver::joinThreadTimeout()` (`LWP_TimedJoinThread` on Wii/GameCube; polling `OSIsThreadTerminated` on
+  Wii U, whose `OSJoinThread` has no timeout).
+* `Thread::start()` now clears the stop flag before the thread is created. It was cleared afterwards, so a thread
+  restarted after `requestStop()` could see the stale flag, and a stop requested right after the start could be lost.
+* `InputDriver::haltRumble()` (and `stopAllRumble()`) stops every motor and keeps them off; the demo calls it before
+  `JoinAll()`.
+
 ## [3.01] - November 18, 2026
 
 ### Changed

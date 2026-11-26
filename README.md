@@ -207,6 +207,7 @@ config.assetScaleY = 2.25f;
 #endif
 platform->init(config);
 // ... set up fonts, audio, the device-checking thread, run the menus ...
+platform->getInput()->haltRumble(); // motors off, and kept off
 Thread::JoinAll();
 platform->requestExit();
 ```

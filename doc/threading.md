@@ -43,8 +43,18 @@ worker.start(workerMain, nullptr, 16384, ThreadPriority::Low, wakeWorker);
 **`Thread::JoinAll()`** is the app-exit safety net. Every thread that starts
 successfully is registered in a process-wide list; `JoinAll()` requests every
 outstanding thread to stop (using each thread's own wake callback) and joins
-them all, so once it returns nothing can still be touching driver state.
+them all. It waits at most `timeoutMs` in all (default 2000), the stop requests
+going out first so the threads wind down together. A thread still running by then
+(stuck in an OS or USB call, say) is abandoned: forgotten by its `Thread`, its
+handle leaked, and never cancelled or suspended, since a thread stopped while it
+holds a lock would leave it held for good. `JoinAll()` then returns anyway, so
+exit never hangs on one, but an abandoned thread may still be using the drivers.
 Call it once, late in shutdown, right before `platform->requestExit()`.
+
+`Thread::join(timeoutMs)` waits for one thread for a limited time and returns
+whether it exited; the thread stays joinable if it did not. `Thread::abandon()`
+is the forgetting step, for app exit only. A backend implements the timed wait as
+`ThreadDriver::joinThreadTimeout()`.
 
 **`Mutex` / `MutexLock`.** `Mutex` is a plain mutual-exclusion lock - treat it
 as non-recursive. `MutexLock` is the RAII guard that locks on construction and
