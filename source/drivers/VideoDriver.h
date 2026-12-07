@@ -8,10 +8,12 @@
  ***************************************************************************/
 #pragma once
 
+#include <cmath>
 #include <stdint.h>
 #include <stddef.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
+
 #include "Mesh.h"
 
 // PixelColor and MeshVertex live in Mesh.h so host builds can use them without FreeType
@@ -138,8 +140,12 @@ class GlyphRenderer {
 		virtual void beginText() {}
 		virtual void endText() {}
 
-		//!Draws a glyph texture as a quad tinted with color.
 		virtual void drawQuad(void* texture, int16_t screenX, int16_t screenY, uint16_t width, uint16_t height, const PixelColor& color) = 0;
-		//!Draws a solid-color rectangle used for text decoration (underline/strike-through).
+		//! drawQuad() at a position and size in fractional design pixels. A renderer that can place a quad between design pixels overrides
+		//! this; the default rounds to whole design pixels and calls drawQuad().
+		virtual void drawQuadF(void* texture, float x, float y, float width, float height, const PixelColor& color) {
+			const long w = std::lround(width), h = std::lround(height);
+			drawQuad(texture, (int16_t)std::lround(x), (int16_t)std::lround(y), (uint16_t)(w < 0 ? 0 : w), (uint16_t)(h < 0 ? 0 : h), color);
+		}
 		virtual void drawFeature(int16_t screenX, int16_t screenY, uint16_t width, uint16_t height, const PixelColor& color) = 0;
 };
