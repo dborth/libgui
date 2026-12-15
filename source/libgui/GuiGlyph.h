@@ -43,6 +43,13 @@ class GuiGlyph : public GuiElement
 		~GuiGlyph();
 		void draw() override;
 
+		//!Turns the glyph into another one, in place: for a hint that follows the controller in use (the "A" of a GameCube pad
+		//!is a circle on a DualShock). The glyph takes the new kind's natural size, so a layout holding it reflows; nothing
+		//!happens if it already is that glyph.
+		//!\param kind Which icon
+		//!\param letter As for the constructor
+		void set(GLYPH kind, const char * letter = "");
+
 		//!Gets the natural size of a glyph, from the theme (glyphSize, glyphBumperWidth, glyphBumperHeight).
 		//!\ingroup grp_shapes
 		static void size(GLYPH kind, float& w, float& h);
@@ -52,7 +59,10 @@ class GuiGlyph : public GuiElement
 		static void build(GuiMesh& mesh, GLYPH kind, float w, float h);
 
 	private:
+		void apply(const char * letter);
+
 		GLYPH kind;
+		char letter[4];
 		GuiText * text;
 		GuiMesh mesh;
 		float meshFeather;
