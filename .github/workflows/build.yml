@@ -63,7 +63,11 @@ jobs:
       if: ${{ matrix.image == 'Switch' }}
       run: |
         git clone --depth 1 https://github.com/DarkMatterCore/libusbhsfs.git /tmp/libusbhsfs
-        cd /tmp/libusbhsfs && make BUILD_TYPE=ISC install
+        cd /tmp/libusbhsfs
+        # Upstream builds with -Werror, which breaks on newer devkitA64 GCC
+        # (unused-but-set-variable in usbhsfs_drive.c). Warnings are not fatal here.
+        sed -i 's/ -Werror / /' Makefile
+        make BUILD_TYPE=ISC install
 
     - name: Build and install libsmb2
       run: |
