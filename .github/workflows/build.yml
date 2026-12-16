@@ -39,7 +39,21 @@ jobs:
     - name: Install Switch dependencies
       if: ${{ matrix.image == 'Switch' }}
       run: |
-        dkp-pacman -Syu --noconfirm switch-dev switch-portlibs
+        # pkg.devkitpro.org intermittently answers 403 to GitHub runners, so retry
+        # with backoff. If every attempt fails but the image already ships the
+        # groups, carry on with what is installed instead of failing the job.
+        ok=0
+        for i in 1 2 3 4 5; do
+          if dkp-pacman -Syu --noconfirm switch-dev switch-portlibs; then ok=1; break; fi
+          echo "dkp-pacman attempt $i failed, retrying in $((i * 30))s"
+          sleep $((i * 30))
+        done
+        if [ "$ok" != 1 ]; then
+          echo "::warning::dkp-pacman sync failed; checking for preinstalled packages"
+          dkp-pacman -Qg switch-dev switch-portlibs | head -n 5
+          test -f "$DEVKITPRO/libnx/switch_rules"
+          test -x "$DEVKITPRO/portlibs/switch/bin/aarch64-none-elf-pkg-config"
+        fi
         echo "DEVKITA64=$DEVKITPRO/devkitA64" >> "$GITHUB_ENV"
         echo "$DEVKITPRO/devkitA64/bin" >> "$GITHUB_PATH"
         echo "$DEVKITPRO/tools/bin" >> "$GITHUB_PATH"
