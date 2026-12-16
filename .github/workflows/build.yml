@@ -12,9 +12,21 @@ jobs:
     name: Build (${{ matrix.image }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        image: ["Wii", "GameCube", "WiiU", "Switch"]
-    container: ghcr.io/extremscorner/libogc2:latest
+        include:
+          - image: Wii
+            container: ghcr.io/extremscorner/libogc2:latest
+          - image: GameCube
+            container: ghcr.io/extremscorner/libogc2:latest
+          - image: WiiU
+            container: ghcr.io/extremscorner/libogc2:latest
+          # The libogc2 image only ships the libogc2-devkitpro pacman repo, which
+          # has no switch-dev/switch-portlibs. Use the official devkitA64 image
+          # (official devkitPro repos + keyring preconfigured) for Switch.
+          - image: Switch
+            container: devkitpro/devkita64:latest
+    container: ${{ matrix.container }}
 
     steps:
     - name: Checkout libgui repo
@@ -33,7 +45,7 @@ jobs:
         echo "$DEVKITPRO/tools/bin" >> "$GITHUB_PATH"
 
     - name: Install Ninja build tool
-      run: apt-get update && apt-get install -y ninja-build gettext
+      run: apt-get update && apt-get install -y ninja-build gettext git
 
     - name: Build and install libmocha
       if: ${{ matrix.image == 'WiiU' }}
