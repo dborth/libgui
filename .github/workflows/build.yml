@@ -29,20 +29,10 @@ jobs:
       run: |
         PACMAN_CONF="/opt/devkitpro/pacman/etc/pacman.conf"
         if [ -f "$PACMAN_CONF" ]; then
-          python3 -c '
-from pathlib import Path
-p = Path("/opt/devkitpro/pacman/etc/pacman.conf")
-lines = p.read_text().splitlines()
-out = []
-skip = False
-for line in lines:
-    s = line.strip()
-    if s.startswith("[") and s.endswith("]"):
-        skip = (s == "[libogc2-devkitpro]")
-    if not skip:
-        out.append(line)
-p.write_text("\n".join(out) + "\n")
-'
+          awk '
+            /^\[.*\]$/ { skip = ($0 == "[libogc2-devkitpro]") }
+            !skip { print }
+          ' "$PACMAN_CONF" > "${PACMAN_CONF}.tmp" && mv "${PACMAN_CONF}.tmp" "$PACMAN_CONF"
         fi
         dkp-pacman -Syu --noconfirm switch-dev switch-portlibs
         DEVKITPRO_DIR="${DEVKITPRO:-/opt/devkitpro}"
