@@ -44,7 +44,7 @@ USB_LIBS	:=	-lusbhsfs
 endif
 
 CFLAGS		:=	-g -O2 -Wall -Wextra -ffunction-sections $(ARCH) $(INCLUDE) $(FREETYPE_CFLAGS) -D__SWITCH__ $(USB_DEFINES)
-CXXFLAGS	:=	$(CFLAGS) -std=c++17
+CXXFLAGS	:=	$(CFLAGS) -std=gnu++17
 ASFLAGS		:=	-g $(ARCH)
 LDFLAGS		=	-specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map) -Wl,--gc-sections
 

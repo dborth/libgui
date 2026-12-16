@@ -39,20 +39,22 @@ jobs:
     - name: Install Switch dependencies
       if: ${{ matrix.image == 'Switch' }}
       run: |
-        # pkg.devkitpro.org intermittently answers 403 to GitHub runners, so retry
-        # with backoff. If every attempt fails but the image already ships the
-        # groups, carry on with what is installed instead of failing the job.
-        ok=0
-        for i in 1 2 3 4 5; do
-          if dkp-pacman -Syu --noconfirm switch-dev switch-portlibs; then ok=1; break; fi
-          echo "dkp-pacman attempt $i failed, retrying in $((i * 30))s"
-          sleep $((i * 30))
-        done
-        if [ "$ok" != 1 ]; then
-          echo "::warning::dkp-pacman sync failed; checking for preinstalled packages"
-          dkp-pacman -Qg switch-dev switch-portlibs | head -n 5
-          test -f "$DEVKITPRO/libnx/switch_rules"
-          test -x "$DEVKITPRO/portlibs/switch/bin/aarch64-none-elf-pkg-config"
+        # The devkitpro/devkita64 image already ships switch-dev and switch-portlibs.
+        # Only touch pacman if something is missing: a sync reinstalls ~80 packages
+        # and pkg.devkitpro.org intermittently answers 403 to GitHub runners.
+        if [ -f "$DEVKITPRO/libnx/switch_rules" ] && \
+           [ -x "$DEVKITPRO/portlibs/switch/bin/aarch64-none-elf-pkg-config" ] && \
+           [ -f "$DEVKITPRO/portlibs/switch/lib/libvorbisidec.a" ] && \
+           [ -f "$DEVKITPRO/portlibs/switch/lib/libpng.a" ] && \
+           [ -f "$DEVKITPRO/portlibs/switch/lib/libfreetype.a" ]; then
+          echo "Switch toolchain and portlibs already present in the image"
+        else
+          for i in 1 2 3 4 5; do
+            dkp-pacman -Sy --noconfirm --needed switch-dev switch-portlibs && break
+            [ "$i" = 5 ] && exit 1
+            echo "dkp-pacman attempt $i failed, retrying in $((i * 30))s"
+            sleep $((i * 30))
+          done
         fi
         echo "DEVKITA64=$DEVKITPRO/devkitA64" >> "$GITHUB_ENV"
         echo "$DEVKITPRO/devkitA64/bin" >> "$GITHUB_PATH"
