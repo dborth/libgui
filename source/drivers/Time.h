@@ -11,6 +11,8 @@
 
 #if defined(__WIIU__)
 #include <coreinit/time.h>
+#elif defined(__SWITCH__)
+#include <switch/arm/counter.h>
 #else
 #include <ogc/lwp_watchdog.h>
 #endif
@@ -29,6 +31,8 @@ class SystemTime
 		{
 			#if defined(__WIIU__)
 			return (Ticks)OSGetSystemTime();
+			#elif defined(__SWITCH__)
+			return (Ticks)armGetSystemTick();
 			#else
 			return (Ticks)gettime();
 			#endif
@@ -41,6 +45,8 @@ class SystemTime
 		{
 			#if defined(__WIIU__)
 			return (uint32_t)OSTicksToSeconds((int64_t)(end - start));
+			#elif defined(__SWITCH__)
+			return (uint32_t)(armTicksToNs(end - start) / 1000000000ULL);
 			#else
 			return diff_sec(start, end);
 			#endif
@@ -53,6 +59,8 @@ class SystemTime
 		{
 			#if defined(__WIIU__)
 			return (uint32_t)OSTicksToMilliseconds((int64_t)(end - start));
+			#elif defined(__SWITCH__)
+			return (uint32_t)(armTicksToNs(end - start) / 1000000ULL);
 			#else
 			return diff_msec(start, end);
 			#endif
@@ -67,6 +75,8 @@ class SystemTime
 		{
 			#if defined(__WIIU__)
 			return (uint32_t)OSTicksToMicroseconds((int64_t)(end - start));
+			#elif defined(__SWITCH__)
+			return (uint32_t)(armTicksToNs(end - start) / 1000ULL);
 			#else
 			return diff_usec(start, end);
 			#endif
@@ -84,6 +94,8 @@ class SystemTime
 		{
 			#if defined(__WIIU__)
 			return (uint64_t)OSTicksToMicroseconds((int64_t)ticks);
+			#elif defined(__SWITCH__)
+			return (uint64_t)(armTicksToNs(ticks) / 1000ULL);
 			#else
 			return (uint64_t)ticks_to_microsecs(ticks);
 			#endif

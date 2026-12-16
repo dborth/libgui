@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        image: ["Wii", "GameCube", "WiiU"]
+        image: ["Wii", "GameCube", "WiiU", "Switch"]
     container: ghcr.io/extremscorner/libogc2:latest
 
     steps:
@@ -23,6 +23,14 @@ jobs:
     - name: Install Wii U dependencies
       if: ${{ matrix.image == 'WiiU' }}
       run: dkp-pacman -Syu --noconfirm wiiu-dev
+
+    - name: Install Switch dependencies
+      if: ${{ matrix.image == 'Switch' }}
+      run: |
+        dkp-pacman -Syu --noconfirm switch-dev switch-portlibs
+        echo "DEVKITA64=$DEVKITPRO/devkitA64" >> "$GITHUB_ENV"
+        echo "$DEVKITPRO/devkitA64/bin" >> "$GITHUB_PATH"
+        echo "$DEVKITPRO/tools/bin" >> "$GITHUB_PATH"
 
     - name: Install Ninja build tool
       run: apt-get update && apt-get install -y ninja-build gettext
@@ -39,6 +47,12 @@ jobs:
         git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/dborth/libdvm.git /tmp/libdvm
         cd /tmp/libdvm && make install
 
+    - name: Build and install libusbhsfs
+      if: ${{ matrix.image == 'Switch' }}
+      run: |
+        git clone --depth 1 https://github.com/DarkMatterCore/libusbhsfs.git /tmp/libusbhsfs
+        cd /tmp/libusbhsfs && make BUILD_TYPE=ISC install
+
     - name: Build and install libsmb2
       run: |
         git clone --depth 1 https://github.com/dborth/libsmb2.git /tmp/libsmb2
@@ -49,6 +63,8 @@ jobs:
           make -f Makefile.platform gc_install
         elif [ "${{ matrix.image }}" = "WiiU" ]; then
           make -f Makefile.platform wiiu_install
+        elif [ "${{ matrix.image }}" = "Switch" ]; then
+          make -f Makefile.platform switch_install
         fi
 
     - name: Build Wii
@@ -62,6 +78,10 @@ jobs:
     - name: Build Wii U
       if: ${{ matrix.image == 'WiiU' }}
       run: make -f Makefile.wiiu -j3
+
+    - name: Build Switch
+      if: ${{ matrix.image == 'Switch' }}
+      run: make -f Makefile.switch -j3
 
     - name: Upload binary artifact (Wii & GameCube)
       if: ${{ matrix.image == 'Wii' || matrix.image == 'GameCube' }}
@@ -78,6 +98,13 @@ jobs:
         path: |
           *.rpx
           *.wuhb
+
+    - name: Upload binary artifact (Switch)
+      if: ${{ matrix.image == 'Switch' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: libgui-${{ matrix.image }}
+        path: "*.nro"
 
   docs:
     name: Documentation

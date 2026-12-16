@@ -5,6 +5,30 @@ All notable changes to libgui are documented here. Versions follow
 
 ## [Unreleased]
 
+### Added
+
+**Nintendo Switch: the libgui demo builds as a homebrew `.nro`** (`drivers/nx`, `Makefile.switch`)
+* `NxPlatform`: the libnx applet lifecycle (`appletMainLoop()` pumped once per frame by `getSystemEvent()`, focus
+  changes become `Status::Paused`, the exit request becomes `ShutdownRequested`).
+* `NxVideoDriver`: deko3d. The UI is always rendered at 1920x1080 and the system scales it to the panel in handheld
+  mode, so docking needs no handling; `assetScaleX/Y` 3.0/2.25 and `data/images_hd` are used, as on Wii U. Four GLSL
+  shaders (`drivers/nx/shaders`) are compiled by `uam` at build time and linked in. Draws are recorded straight into the
+  frame's command buffer from a per-frame vertex arena, two frames in flight; textures and meshes are sub-allocated from
+  shared memory blocks (`NxGpuHeap`) and a texture or mesh freed while a frame may still use it is held back until that
+  frame retires.
+* `NxAudioDriver`: audren. 16 one-shot voices and the OGG stream, with a thread calling `audrvUpdate()` per renderer
+  frame. The PCM assets are big-endian 16-bit (as the Wii and Wii U play them natively) and are byte-swapped as they are
+  copied into the audio memory pool.
+* `NxInputDriver`: libnx pad for up to four players (Pro Controller, Joy-Cons dual or handheld) plus the touch screen on
+  channel 0, which synthesizes A as the Wii U GamePad's does. New hardware profile `INPUT_HW_SWITCH`
+  (`INPUT_HW_MAX` is now 7). A single sideways Joy-Con is not remapped yet.
+* `NxFileSystemDriver`: SD (`sdmc:/`), up to three USB drives through libusbhsfs (optional, `NX_USB_STORAGE`), and SMB.
+  `NxSmbDriver` is `WutSmbDriver` with the network brought up through nifm (`NxNetwork`, shared with the UDP log backend).
+* Logging: `NxLoggerSvc` (`svcOutputDebugString`, the `OSReport` slot) and `NxLoggerUdp`; the file backend is generic.
+* `Time.h` gains the `armGetSystemTick()` clock. `NxSwitch.h` wraps `<switch.h>`: libnx has types called `Thread`, `Mutex`
+  and `AudioDriver`, which are renamed on the way in so they do not collide with libgui's classes.
+* Status: written against the libnx and deko3d headers and syntax-checked; not yet run on hardware.
+
 ### Changed
 
 **App exit no longer hangs on a stuck thread**

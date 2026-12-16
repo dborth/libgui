@@ -11,7 +11,7 @@
 
 /**
  * Universal platform-agnostic button bitmasks
- * Covers Wii, GameCube, and Wii U inputs
+ * Covers Wii, GameCube, Wii U and Switch inputs
  * \ingroup grp_input
  */
 enum InputDataButtons : uint32_t {
@@ -26,8 +26,8 @@ enum InputDataButtons : uint32_t {
 	INPUT_BTN_DOWN    = (1 << 7),
 	INPUT_BTN_LEFT    = (1 << 8),
 	INPUT_BTN_RIGHT   = (1 << 9),
-	INPUT_BTN_PLUS    = (1 << 10),  // Plus (Wii/Wii U) / Start (GC)
-	INPUT_BTN_MINUS   = (1 << 11),  // Minus (Wii/Wii U)
+	INPUT_BTN_PLUS    = (1 << 10),  // Plus (Wii/Wii U/Switch) / Start (GC)
+	INPUT_BTN_MINUS   = (1 << 11),  // Minus (Wii/Wii U/Switch)
 	INPUT_BTN_HOME    = (1 << 12),  // Home (Wii/Wii U)
 	INPUT_TRIGGER_L   = (1 << 13),  // L Trigger / Bumper, Nunchuk C
 	INPUT_TRIGGER_R   = (1 << 14),  // R Trigger / Bumper
@@ -37,7 +37,7 @@ enum InputDataButtons : uint32_t {
 	INPUT_THUMB_R     = (1 << 18)   // Right Stick Click (R3)
 };
 
-//!Hardware profile that a set of button or stick values came from (GameCube, Wiimote, Nunchuk, Classic, Wii U Pro, GamePad).
+//!Hardware profile that a set of button or stick values came from (GameCube, Wiimote, Nunchuk, Classic, Wii U Pro, GamePad, Switch).
 //!\ingroup grp_input
 enum GuiHardwareProfile : uint32_t {
     INPUT_HW_GAMECUBE = 0,
@@ -46,7 +46,8 @@ enum GuiHardwareProfile : uint32_t {
     INPUT_HW_CLASSIC  = 3,
     INPUT_HW_WUPC     = 4,
     INPUT_HW_DRC      = 5,
-    INPUT_HW_MAX      = 6
+    INPUT_HW_SWITCH   = 6,  //!< Switch Pro Controller, Joy-Cons (handheld or dual) and the touch screen
+    INPUT_HW_MAX      = 7
 };
 
 /**

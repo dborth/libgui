@@ -3,12 +3,15 @@ build/
 *.elf
 /*.rpx
 /*.wuhb
+/*.nro
+/*.nacp
 /.project
 /.settings/
 /.cproject
 /build_gc/
 /build_wii/
 /build_wiiu/
+/build_switch/
 /docs/
 /test/out/
 /test/geometry_test

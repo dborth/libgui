@@ -1,8 +1,8 @@
 # Building
 
 This is the one build guide for **libgui**, **Snes9x GX**, **FCE Ultra GX**
-and **Visual Boy Advance GX**. All four build for GameCube, Wii and Wii U from
-a single source tree, with the same toolchain and the same dependencies. The
+and **Visual Boy Advance GX**. All four build for GameCube, Wii, Wii U, and Switch
+from a single source tree, with the same toolchain and the same dependencies. The
 project READMEs only add what is specific to that project (extra libraries,
 output file names) and link here.
 
@@ -82,6 +82,18 @@ Install the Wii U toolchain, which provides `wut` (and with it `libwhb`):
 dkp-pacman -S wiiu-dev
 ```
 
+### Nintendo Switch
+
+Install the Switch toolchain, which provides libnx, deko3d and `uam` (the shader compiler the build runs on
+`source/drivers/nx/shaders`), plus the Switch portlibs. GNU gettext (`msgfmt`) is needed for the language files, as on
+every platform:
+
+```sh
+dkp-pacman -S switch-dev switch-portlibs
+```
+
+Switch support covers the libgui demo so far; the emulators do not build for it yet.
+
 ## 2. Build the libraries that come from source
 
 `libsmb2`, `libmocha` and `libdvm` are built from the `dborth` forks and
@@ -112,9 +124,23 @@ git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com
 cd libdvm && make install && cd ..
 ```
 
+### libusbhsfs (Switch only)
+
+USB drive support on Switch. Optional: build libgui with `make -f Makefile.switch NX_USB_STORAGE=0` to leave it out.
+The ISC build (FAT and exFAT) is the one to use unless you need NTFS or ext and your project can be GPL:
+
+```sh
+git clone --depth 1 https://github.com/DarkMatterCore/libusbhsfs.git
+cd libusbhsfs && make BUILD_TYPE=ISC install && cd ..
+```
+
+The GPL build (`BUILD_TYPE=GPL`, after the dependency step in its README) adds NTFS-3G and lwext4, and then needs
+`-lntfs-3g -llwext4` added to `LIBS` in `Makefile.switch`. Snes9x's own license is not compatible with GPL code, so
+Snes9x GX should use the ISC build.
+
 ### libsmb2 (all platforms, once per platform)
 
-Provides SMB network shares on GameCube, Wii and Wii U. Build and install it
+Provides SMB network shares on GameCube, Wii, Wii U and Switch. Build and install it
 once for each platform you intend to build for:
 
 ```sh
@@ -123,6 +149,7 @@ cd libsmb2
 make -f Makefile.platform gc_install      # GameCube
 make -f Makefile.platform wii_install     # Wii
 make -f Makefile.platform wiiu_install    # Wii U
+make -f Makefile.platform switch_install  # Switch
 ```
 
 Every platform builds into the same `build/` directory, so remove it between
@@ -139,15 +166,16 @@ cd <project>
 make -f Makefile.wii -j3      # Wii
 make -f Makefile.gc -j3       # GameCube
 make -f Makefile.wiiu -j3     # Wii U
+make -f Makefile.switch -j3   # Switch (libgui demo only for now)
 ```
 
-Running plain `make` builds all three platforms, so it needs every dependency
+Running plain `make` builds all four platforms, so it needs every dependency
 above to be installed. Each platform also has a matching clean target
-(`make wii-clean`, `gc-clean`, `wiiu-clean`, or `clean` for all).
+(`make wii-clean`, `gc-clean`, `wiiu-clean`, `switch-clean`, or `clean` for all).
 
 | Project | Wii | GameCube | Wii U |
 |---|---|---|---|
-| libgui (demo app) | `libgui-wii-demo.dol` | `libgui-gc-demo.dol` | `libgui-wiiu-demo.wuhb` |
+| libgui (demo app) | `libgui-wii-demo.dol` | `libgui-gc-demo.dol` | `libgui-wiiu-demo.wuhb` (Switch: `libgui-switch-demo.nro`) |
 | Snes9x GX | `executables/snes9xgx-wii.dol` | `executables/snes9xgx-gc.dol` | `executables/snes9xgx-wiiu.wuhb` |
 | FCE Ultra GX | `executables/fceugx-wii.dol` | `executables/fceugx-gc.dol` | `executables/fceugx-wiiu.wuhb` |
 | Visual Boy Advance GX | `executables/vbagx-wii.dol` | `executables/vbagx-gc.dol` | `executables/vbagx-wiiu.wuhb` |
@@ -166,6 +194,8 @@ to the compiler flags. See [Logging](logging.md).
 
 * **`DEVKITPRO` not set**: the Makefiles stop immediately with that message.
   Set the environment variables from section 1.
+* **`uam: command not found`** (Switch): install `switch-dev`, which provides `uam` and `deko3d`.
+* **`cannot find -lusbhsfs`** (Switch): install libusbhsfs (section 2), or build with `NX_USB_STORAGE=0`.
 * **`cannot find -lsmb2`, `-lmocha` or `-ldvm`**: the library for that
   platform has not been installed yet (section 2). `libsmb2` is installed
   separately for each platform.

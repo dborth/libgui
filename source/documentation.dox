@@ -158,3 +158,10 @@
  * \brief GX2 video (with its custom shaders), AX audio, VPAD/KPAD input,
  * coreinit threads, FSA/libmocha/libdvm storage and libsmb2 (wut).
  */
+
+/*!
+ * \defgroup grp_nx Nintendo Switch
+ * \ingroup grp_impl
+ * \brief deko3d video (with its GLSL shaders), audren audio, libnx pad and touch input,
+ * libnx threads, SD and libusbhsfs storage and libsmb2.
+ */

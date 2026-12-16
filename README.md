@@ -53,7 +53,7 @@ to the project!
   simultaneous USB drives on Wii and Wii U, SD Gecko cards on GameCube,
   and FAT, exFAT, and NTFS volumes on Wii U USB. See
   [Storage](doc/storage.md).
-* **Network shares (SMB)** through libsmb2 on all three consoles,
+* **Network shares (SMB)** through libsmb2 on all four consoles,
   mounted as an ordinary `smb:/` device so the rest of the app reads and
   writes it with plain POSIX calls. See [Network shares](doc/network-shares.md).
 * **Threading primitives** (`Thread`, `Mutex`, `Cond`) with a
@@ -82,8 +82,10 @@ to the project!
 | GameCube | devkitPPC + libogc2 | GX | AESND | PAD | SD Gecko (slot A/B), SD2SP2, GC Loader, DVD, SMB (Broadband Adapter) |
 | Wii | devkitPPC + libogc2 | GX | AESND | WPAD (Wiimote/Nunchuk/Classic/Pro), plus Wii U GamePad support | SD, up to 3 USB, DVD, SMB |
 | Wii U | devkitPPC + wut + libwhb | GX2 | AX (sndcore2) | VPAD (GamePad), KPAD/WPAD (Wiimote/Nunchuk/Classic/Pro) | SD, up to 3 USB (FAT/exFAT/NTFS), SMB |
+| Switch | devkitA64 + libnx + deko3d | deko3d | audren | Pro Controller, Joy-Con (dual or handheld), touch screen | SD, up to 3 USB (FAT/exFAT, plus NTFS/ext with the GPL libusbhsfs), SMB |
 
-Wii U renders a separate, higher-resolution asset set (`data/images_hd`, selected in `Makefile.wiiu`) 
+Wii U and Switch render a separate, higher-resolution asset set (`data/images_hd`, selected in `Makefile.wiiu` and
+`Makefile.switch`)
 `libgui/` layout code still works in the one shared configurable coordinate space (eg:  640x480).
 
 
@@ -217,10 +219,10 @@ platform->requestExit();
 
 ```text
 libgui/
-├── Makefile[.wii|.gc|.wiiu]   # per-platform build, dispatched by the top-level Makefile
+├── Makefile[.wii|.gc|.wiiu|.switch]   # per-platform build, dispatched by the top-level Makefile
 ├── doc/                       # topic guides (also included in the doxygen docs)
 ├── data/                      # images/fonts/sounds/lang - one shared asset set, bin2o'd for all 3 platforms
-├── meta/                      # Wii U .wuhb icon/splash assets
+├── meta/                      # Wii U .wuhb icon/splash assets, Switch .nro icon
 └── source/
     ├── demo.cpp / demo.h      # entry point / app template
     ├── theme.cpp              # template theme: GuiThemeInit(), the application's look (see doc/theming.md)
@@ -243,7 +245,10 @@ libgui/
     │   └── wut/                # Wii U implementation (video, audio, input, threads, storage, SMB,
     │       │                   #   USB hot-plug probe, libdvm glue, and the OSReport/UDP/USB serial
     │       │                   #   logging backends)
-    │       └── shaders/        # the GX2 shader plumbing
+    │   │   └── shaders/        # the GX2 shader plumbing
+    │   └── nx/                 # Nintendo Switch implementation (deko3d video, audren audio, pad/touch input,
+    │       │                   #   threads, SD/libusbhsfs storage, SMB, svc/UDP logging backends)
+    │       └── shaders/        # the deko3d GLSL shaders, compiled by uam at build time
     │
     ├── libgui/                 # ---- Platform-agnostic core UI library ----
     │   ├── Gui.h                       # umbrella header; alignment/state/scroll enums
@@ -274,7 +279,7 @@ between applications; include `widgets/GuiWidgets.h` to use them.
 Topic guides, each readable here on GitHub and included in the
 [API documentation](https://dborth.github.io/libgui/):
 
-* [Building](doc/building.md) - Toolchain, dependencies (`libsmb2`, `libmocha`, `libdvm`) and build steps for all three consoles
+* [Building](doc/building.md) - Toolchain, dependencies (`libsmb2`, `libmocha`, `libdvm`) and build steps for all four consoles
 * [Storage](doc/storage.md) - SD, USB, DVD and network devices, hot-plug and mounting
 * [Network shares (SMB)](doc/network-shares.md) - Connecting to an SMB share as an ordinary `smb:/` device
 * [Input](doc/input.md) - Controllers, the input snapshot, rumble and pointer smoothing
@@ -289,8 +294,8 @@ Topic guides, each readable here on GitHub and included in the
 libgui, Snes9x GX, FCE Ultra GX, Visual Boy Advance GX, and DOSBox Wii share one toolchain
 and one set of dependencies, so there is a single build guide for all of them:
 **[Building](doc/building.md)**. It covers installing devkitPro and `libogc2`
-(GameCube/Wii) or `wut` (Wii U), and building `libsmb2` (all platforms),
-`libmocha` and `libdvm` (Wii U) from the `dborth` forks.
+(GameCube/Wii), `wut` (Wii U) or libnx (Switch), and building `libsmb2` (all platforms),
+`libmocha` and `libdvm` (Wii U) from the `dborth` forks, and libusbhsfs (Switch).
 
 Once the dependencies are installed, from the repository root:
 
@@ -298,18 +303,19 @@ Once the dependencies are installed, from the repository root:
 make -f Makefile.wii    # Wii  -> libgui-wii-demo.dol
 make -f Makefile.gc     # GameCube -> libgui-gc-demo.dol
 make -f Makefile.wiiu   # Wii U -> .rpx / .wuhb
-make                    # builds all three
+make -f Makefile.switch # Switch -> libgui-switch-demo.nro
+make                    # builds all four
 ```
 
 Each Makefile builds the same `source`, `source/drivers`,
 `source/libgui` and `source/widgets` trees, adding only the directories for its platform:
 `drivers/ogc` plus `drivers/ogc/wii` or `drivers/ogc/gamecube` for Wii and
-GameCube, and `drivers/wut` plus `drivers/wut/shaders` for Wii U.
+GameCube, `drivers/wut` plus `drivers/wut/shaders` for Wii U, and `drivers/nx` for Switch.
 
 To enable logging, add `-DLOGGING_ENABLED=1` to the build's compiler flags
 (see [Logging](doc/logging.md)).
 
-The GitHub Actions workflow builds all three platforms on every push, deploys
+The GitHub Actions workflow builds all four platforms on every push, deploys
 the doxygen documentation to GitHub Pages, and keeps a rolling pre-release
 with the latest `.dol`, `.rpx`, and `.wuhb` builds. It is also the most
 up-to-date reference for the build steps.

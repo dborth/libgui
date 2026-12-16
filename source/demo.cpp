@@ -11,6 +11,8 @@
 
 #ifdef __WIIU__
 #include "drivers/wut/WutPlatform.h"
+#elif defined(__SWITCH__)
+#include "drivers/nx/NxPlatform.h"
 #elif defined(HW_DOL)
 #include "drivers/ogc/gamecube/GameCubePlatform.h"
 #else
@@ -27,6 +29,8 @@ struct SSettings Settings;
 
 #ifdef __WIIU__
 static WutPlatform platformInstance;
+#elif defined(__SWITCH__)
+static NxPlatform platformInstance;
 #elif defined(HW_DOL)
 static GameCubePlatform platformInstance;
 #else
@@ -61,7 +65,7 @@ int main(int, char **)
 	PlatformConfig platformConfig;
 	platformConfig.canvasWidth = 640;
 	platformConfig.canvasHeight = 480;
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__SWITCH__)
 	platformConfig.assetScaleX = 3.0f;
 	platformConfig.assetScaleY = 2.25f;
 #endif
