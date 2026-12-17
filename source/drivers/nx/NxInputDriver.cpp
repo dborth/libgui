@@ -20,7 +20,8 @@ static inline float clampf(float v, float lo, float hi) {
 	return (v < lo) ? lo : (v > hi) ? hi : v;
 }
 
-static uint32_t MapPadToGeneric(u64 buttons) {
+// A Pro Controller, a pair of Joy-Cons and the console's own controls in handheld mode all have the same buttons
+static uint32_t MapStandard(u64 buttons) {
 	uint32_t mask = INPUT_BTN_NONE;
 	if (buttons & HidNpadButton_A)      mask |= INPUT_BTN_A;
 	if (buttons & HidNpadButton_B)      mask |= INPUT_BTN_B;
@@ -39,6 +40,55 @@ static uint32_t MapPadToGeneric(u64 buttons) {
 	if (buttons & HidNpadButton_StickL) mask |= INPUT_THUMB_L;
 	if (buttons & HidNpadButton_StickR) mask |= INPUT_THUMB_R;
 	return mask;
+}
+
+// A single Joy-Con is held sideways, and its four buttons are named by where they are then: right is A,
+// bottom B, top X and left Y; SL and SR are L and R, again by position; the stick is the left stick.
+//
+// The left Joy-Con is turned a quarter turn counterclockwise (stick on the left, the D-pad buttons on
+// the right): its Down is then on the right, Left at the bottom, Right on top and Up on the left. SL is
+// then on the left and SR on the right.
+static uint32_t MapJoyConLeft(u64 buttons) {
+	uint32_t mask = INPUT_BTN_NONE;
+	if (buttons & HidNpadButton_Down)    mask |= INPUT_BTN_A;
+	if (buttons & HidNpadButton_Left)    mask |= INPUT_BTN_B;
+	if (buttons & HidNpadButton_Right)   mask |= INPUT_BTN_X;
+	if (buttons & HidNpadButton_Up)      mask |= INPUT_BTN_Y;
+	if (buttons & HidNpadButton_Minus)   mask |= INPUT_BTN_MINUS;
+	if (buttons & HidNpadButton_LeftSL)  mask |= INPUT_TRIGGER_L;
+	if (buttons & HidNpadButton_LeftSR)  mask |= INPUT_TRIGGER_R;
+	if (buttons & HidNpadButton_StickL)  mask |= INPUT_THUMB_L;
+	return mask;
+}
+
+// The right Joy-Con is turned a quarter turn clockwise (stick on the left again): its X is then on the
+// right, A at the bottom, Y on top and B on the left. SR is then on the left and SL on the right.
+static uint32_t MapJoyConRight(u64 buttons) {
+	uint32_t mask = INPUT_BTN_NONE;
+	if (buttons & HidNpadButton_X)       mask |= INPUT_BTN_A;
+	if (buttons & HidNpadButton_A)       mask |= INPUT_BTN_B;
+	if (buttons & HidNpadButton_Y)       mask |= INPUT_BTN_X;
+	if (buttons & HidNpadButton_B)       mask |= INPUT_BTN_Y;
+	if (buttons & HidNpadButton_Plus)    mask |= INPUT_BTN_PLUS;
+	if (buttons & HidNpadButton_RightSR) mask |= INPUT_TRIGGER_L;
+	if (buttons & HidNpadButton_RightSL) mask |= INPUT_TRIGGER_R;
+	if (buttons & HidNpadButton_StickR)  mask |= INPUT_THUMB_L;
+	return mask;
+}
+
+// The hardware profile a pad is reported as, from what is connected to it
+static uint32_t ProfileFor(const PadState& pad) {
+	if (padIsHandheld(&pad))
+		return INPUT_HW_SWITCH_JOYCONS;
+
+	const u32 style = padGetStyleSet(&pad);
+	if (style & HidNpadStyleTag_NpadJoyDual)
+		return INPUT_HW_SWITCH_JOYCONS;
+	if (style & HidNpadStyleTag_NpadJoyLeft)
+		return INPUT_HW_SWITCH_JOYCON_L;
+	if (style & HidNpadStyleTag_NpadJoyRight)
+		return INPUT_HW_SWITCH_JOYCON_R;
+	return INPUT_HW_SWITCH_PRO;
 }
 
 NxInputDriver::NxInputDriver()
@@ -180,38 +230,36 @@ void NxInputDriver::update() {
 		padUpdate(&pad);
 
 		InputPadData padData;
-		const uint32_t sw = INPUT_HW_SWITCH;
 
 		if (padIsConnected(&pad)) {
-			padData.hw_connected[sw] = true;
-			padData.hw_buttons_d[sw] = MapPadToGeneric(padGetButtonsDown(&pad));
-			padData.hw_buttons_h[sw] = MapPadToGeneric(padGetButtons(&pad));
-			padData.hw_buttons_r[sw] = MapPadToGeneric(padGetButtonsUp(&pad));
+			const uint32_t hw = ProfileFor(pad);
+			uint32_t (*map)(u64) = MapStandard;
+			if (hw == INPUT_HW_SWITCH_JOYCON_L) map = MapJoyConLeft;
+			else if (hw == INPUT_HW_SWITCH_JOYCON_R) map = MapJoyConRight;
+
+			padData.hw_connected[hw] = true;
+			padData.hw_buttons_d[hw] = map(padGetButtonsDown(&pad));
+			padData.hw_buttons_h[hw] = map(padGetButtons(&pad));
+			padData.hw_buttons_r[hw] = map(padGetButtonsUp(&pad));
 
 			const HidAnalogStickState left = padGetStickPos(&pad, 0);
 			const HidAnalogStickState right = padGetStickPos(&pad, 1);
-			padData.hw_stickX[sw]    = clampf(left.x / kStickMax, -1.0f, 1.0f);
-			padData.hw_stickY[sw]    = clampf(left.y / kStickMax, -1.0f, 1.0f);
-			padData.hw_substickX[sw] = clampf(right.x / kStickMax, -1.0f, 1.0f);
-			padData.hw_substickY[sw] = clampf(right.y / kStickMax, -1.0f, 1.0f);
-		}
+			const float lx = clampf(left.x / kStickMax, -1.0f, 1.0f), ly = clampf(left.y / kStickMax, -1.0f, 1.0f);
+			const float rx = clampf(right.x / kStickMax, -1.0f, 1.0f), ry = clampf(right.y / kStickMax, -1.0f, 1.0f);
 
-		if (i == 0) {
-			// Touch down/held/up synthesizes the primary button, so touch drives the UI like a pointer click
-			if (touching) {
-				padData.hw_connected[sw] = true;
-				padData.validPointer = true;
-				padData.isTouch = true;
-				padData.cursor_x = touchX;
-				padData.cursor_y = touchY;
-				padData.hw_buttons_h[sw] |= INPUT_BTN_A;
-				if (!touchedPrev)
-					padData.hw_buttons_d[sw] |= INPUT_BTN_A;
-			} else if (touchedPrev) {
-				padData.hw_connected[sw] = true;
-				padData.hw_buttons_r[sw] |= INPUT_BTN_A;
+			if (hw == INPUT_HW_SWITCH_JOYCON_L || hw == INPUT_HW_SWITCH_JOYCON_R) {
+				// The one stick, as the left stick, turned with the controller: a quarter turn
+				// counterclockwise (left Joy-Con) or clockwise (right Joy-Con)
+				const bool isLeft = (hw == INPUT_HW_SWITCH_JOYCON_L);
+				const float sx = isLeft ? lx : rx, sy = isLeft ? ly : ry;
+				padData.hw_stickX[hw] = isLeft ? -sy : sy;
+				padData.hw_stickY[hw] = isLeft ? sx : -sx;
+			} else {
+				padData.hw_stickX[hw] = lx;
+				padData.hw_stickY[hw] = ly;
+				padData.hw_substickX[hw] = rx;
+				padData.hw_substickY[hw] = ry;
 			}
-			touchedPrev = touching;
 		}
 
 		controller[i]->setSideways(false);
@@ -228,7 +276,25 @@ void NxInputDriver::update() {
 			if (std::abs(padData.hw_substickY[hw]) > std::abs(padData.substickY))    padData.substickY = padData.hw_substickY[hw];
 		}
 
+		// Touch belongs to channel 0 and stays out of the hardware profiles: it drives the UI like a pointer
+		// click (touch down, held and up synthesize the primary button) and is nothing a game can map
+		if (i == 0) {
+			if (touching) {
+				padData.validPointer = true;
+				padData.isTouch = true;
+				padData.cursor_x = touchX;
+				padData.cursor_y = touchY;
+				padData.buttons_h |= INPUT_BTN_A;
+				if (!touchedPrev)
+					padData.buttons_d |= INPUT_BTN_A;
+			} else if (touchedPrev) {
+				padData.buttons_r |= INPUT_BTN_A;
+			}
+			touchedPrev = touching;
+		}
+
 		controller[i]->update(padData, deltaTime);
+
 
 		// Menu (hover) rumble: a short tick with an enforced silent gap afterward
 		static constexpr int kMenuRumbleOnFrames = 2;   // ~33ms motor-on burst

@@ -46,8 +46,11 @@ enum GuiHardwareProfile : uint32_t {
     INPUT_HW_CLASSIC  = 3,
     INPUT_HW_WUPC     = 4,
     INPUT_HW_DRC      = 5,
-    INPUT_HW_SWITCH   = 6,  //!< Switch Pro Controller, Joy-Cons (handheld or dual) and the touch screen
-    INPUT_HW_MAX      = 7
+    INPUT_HW_SWITCH_PRO      = 6,  //!< Switch Pro Controller
+    INPUT_HW_SWITCH_JOYCONS   = 7,  //!< Both Joy-Con, detached (a pair) or attached to the console (handheld mode)
+    INPUT_HW_SWITCH_JOYCON_L  = 8,  //!< A single left Joy-Con, held sideways
+    INPUT_HW_SWITCH_JOYCON_R  = 9,  //!< A single right Joy-Con, held sideways
+    INPUT_HW_MAX      = 10
 };
 
 /**

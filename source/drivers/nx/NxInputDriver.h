@@ -8,14 +8,13 @@
 #include "../InputDriver.h"
 #include "../InputData.h"
 
-//!Switch InputDriver: libnx pad for up to four players (Pro Controller, Joy-Cons used
-//!as a dual pair or in handheld mode) and the touch screen on channel 0. Everything is
-//!reported through the INPUT_HW_SWITCH profile. Touch is mapped onto the unified
-//!cursor and button fields the same way the Wii U GamePad's is: touch down, held and
-//!released synthesize INPUT_BTN_A.
-//!
-//!A single Joy-Con held sideways is not remapped yet, so its buttons are reported as
-//!the physical ones. HOME is reserved by the system and never reaches the app.
+//!Switch InputDriver: libnx pad for up to four players, and the touch screen on channel 0.
+//!A pad is reported as one of four hardware profiles, by what is connected to it: INPUT_HW_SWITCH_PRO,
+//!INPUT_HW_SWITCH_JOYCONS (a detached pair, or the console's own controls in handheld mode),
+//!INPUT_HW_SWITCH_JOYCON_L and INPUT_HW_SWITCH_JOYCON_R (a single Joy-Con, held sideways: its buttons
+//!are named by position, see NxInputDriver.cpp). Touch is kept out of the profiles and drives the UI like
+//!a pointer click: touch down, held and up synthesize INPUT_BTN_A. HOME is reserved by the system and
+//!never reaches the app.
 //!\ingroup grp_nx
 class NxInputDriver : public InputDriver {
 	public:

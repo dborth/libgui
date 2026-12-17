@@ -19,13 +19,16 @@ All notable changes to libgui are documented here. Versions follow
 * `NxAudioDriver`: audren. 16 one-shot voices and the OGG stream, with a thread calling `audrvUpdate()` per renderer
   frame. The PCM assets are big-endian 16-bit (as the Wii and Wii U play them natively) and are byte-swapped as they are
   copied into the audio memory pool.
-* `NxInputDriver`: libnx pad for up to four players (Pro Controller, Joy-Cons dual or handheld) plus the touch screen on
-  channel 0, which synthesizes A as the Wii U GamePad's does. New hardware profile `INPUT_HW_SWITCH`
-  (`INPUT_HW_MAX` is now 7). A single sideways Joy-Con is not remapped yet.
+* `NxInputDriver`: libnx pad for up to four players, and the touch screen on channel 0. A pad is reported as one of four
+  new hardware profiles, by what is connected to it: `INPUT_HW_SWITCH_PRO`, `INPUT_HW_SWITCH_JOYCONS` (a pair, or the
+  console's own controls in handheld mode), `INPUT_HW_SWITCH_JOYCON_L` and `INPUT_HW_SWITCH_JOYCON_R` (a single Joy-Con,
+  held sideways: its buttons are named by where they are then, right is A, bottom B, top X and left Y, SL and SR are L
+  and R, and the stick is turned with it). `INPUT_HW_MAX` is now 10. Touch stays out of the profiles and synthesizes A
+  like the Wii U GamePad's does.
 * `NxFileSystemDriver`: SD (`sdmc:/`), up to three USB drives through libusbhsfs (optional, `NX_USB_STORAGE`), and SMB.
   `NxSmbDriver` is `WutSmbDriver` with the network brought up through nifm (`NxNetwork`, shared with the UDP log backend).
 * Logging: `NxLoggerSvc` (`svcOutputDebugString`, the `OSReport` slot) and `NxLoggerUdp`; the file backend is generic.
-* `Time.h` gains the `armGetSystemTick()` clock. `NxSwitch.h` wraps `<switch.h>`: libnx has types called `Thread`, `Mutex`
+* `Time.h` gains the Switch's 19.2 MHz counter. `NxSwitch.h` wraps `<switch.h>`: libnx has types called `Thread`, `Mutex`
   and `AudioDriver`, which are renamed on the way in so they do not collide with libgui's classes.
 * Status: written against the libnx and deko3d headers and syntax-checked; not yet run on hardware.
 
