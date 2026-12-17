@@ -15,7 +15,7 @@
 // The counter is read directly rather than through libnx's counter.h to avoid pulling in u8..u64 typedefs
 #define NX_TICKS_TO_NS(t) (((t) * 625ULL) / 12ULL) // the counter runs at 19.2 MHz
 #else
-#include <ogc/lwp_watchdog.h>
+#include <ogc/timesupp.h>
 #endif
 
 //!An opaque monotonic timestamp, returned by SystemTime::now(). Not
@@ -35,7 +35,7 @@ class SystemTime
 			#elif defined(__SWITCH__)
 			return (Ticks)({ uint64_t nxTick; __asm__ volatile("mrs %0, cntpct_el0" : "=r"(nxTick)); nxTick; });
 			#else
-			return (Ticks)gettime();
+			return (Ticks)SYS_GetSystemTime();
 			#endif
 		}
 
