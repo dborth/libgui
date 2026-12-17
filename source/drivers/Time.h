@@ -33,7 +33,7 @@ class SystemTime
 			#if defined(__WIIU__)
 			return (Ticks)OSGetSystemTime();
 			#elif defined(__SWITCH__)
-			return (Ticks)({ uint64_t nxTick; __asm__ volatile("mrs %0, cntvct_el0" : "=r"(nxTick)); nxTick; });
+			return (Ticks)({ uint64_t nxTick; __asm__ volatile("mrs %0, cntpct_el0" : "=r"(nxTick)); nxTick; });
 			#else
 			return (Ticks)gettime();
 			#endif
