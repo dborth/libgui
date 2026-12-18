@@ -186,7 +186,7 @@ pause, or reset, regardless of console:
   `Status::Exiting`. On Wii U and Switch the status is `Paused` whenever the
   app is not in the foreground (for example while the HOME menu is up, or on
   Switch while the console is asleep); the video drivers skip their work while
-  paused (and on Wii U so does the audio driver), and the app keeps running. Once the OS asks the app to close, or the app calls
+  paused (and on Wii U and Switch so does the audio driver: the Switch driver holds its voices and the stream until the app is back), and the app keeps running. Once the OS asks the app to close, or the app calls
   `triggerExit()`, the status becomes `Exiting` and stays there.
 * `getSystemEvent()` reports hardware/OS events: `ShutdownRequested`
   (the power button on the console or a Wiimote on Wii; a close/standby

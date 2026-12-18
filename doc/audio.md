@@ -10,7 +10,9 @@ that is playing. OGG decoding is done by the platform-independent
 `GuiSoundOggPlayer` (Tremor) on a background thread, on every platform. On
 Wii U, sound is mixed to both the TV and the GamePad. On Switch, audren plays
 the 16 voices and the stream through the console's own output, with a thread
-refilling the stream once per renderer frame; the one-shot PCM assets are
+refilling the stream once per renderer frame and holding every voice and the
+stream while the app is out of the foreground (the app is not suspended there,
+so audren would otherwise keep playing behind the HOME menu); the one-shot PCM assets are
 big-endian, as the Wii and Wii U play them natively, and are byte-swapped as
 they are copied into the audio memory pool.
 

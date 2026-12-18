@@ -87,6 +87,8 @@ struct InputPadData {
 	//!The same fields as above, indexed by GuiHardwareProfile, so a driver can report e.g. Wiimote buttons and a Nunchuk stick as separate contributors before they are merged.
 	//!@{
 	bool     hw_connected[INPUT_HW_MAX];   //!< Profile is connected and contributing
+	uint32_t hw_battery_level[INPUT_HW_MAX]; //!< Battery, 0-100, per profile; only drivers that can read a battery fill it (the Switch controllers)
+	bool     hw_charging[INPUT_HW_MAX];      //!< Plugged in / charging, per profile
 	uint32_t hw_buttons_d[INPUT_HW_MAX];   //!< Buttons pressed this frame, per profile
 	uint32_t hw_buttons_h[INPUT_HW_MAX];   //!< Buttons held this frame, per profile
 	uint32_t hw_buttons_r[INPUT_HW_MAX];   //!< Buttons released this frame, per profile
@@ -116,6 +118,8 @@ struct InputPadData {
 
 		for(uint32_t i = 0; i < INPUT_HW_MAX; i++) {
 			hw_connected[i] = false;
+			hw_battery_level[i] = 0;
+			hw_charging[i] = false;
 			hw_buttons_d[i] = hw_buttons_h[i] = hw_buttons_r[i] = 0;
 			hw_stickX[i] = hw_stickY[i] = hw_substickX[i] = hw_substickY[i] = 0.0f;
 			hw_triggerL[i] = hw_triggerR[i] = 0.0f;

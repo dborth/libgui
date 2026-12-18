@@ -8,6 +8,7 @@
 #include "../InputController.h"
 #include <cmath>
 #include <cstring>
+#include <initializer_list>
 
 // The touch screen reports in the handheld panel's 1280x720 pixels
 static const float kTouchWidth = 1280.0f;
@@ -15,6 +16,9 @@ static const float kTouchHeight = 720.0f;
 
 // libnx reports sticks as signed 16 bit
 static const float kStickMax = 32767.0f;
+
+// How far a single Joy-Con's stick is pushed before it counts as a direction button
+static const float kStickDirThreshold = 30.0f / 128.0f;
 
 static inline float clampf(float v, float lo, float hi) {
 	return (v < lo) ? lo : (v > hi) ? hi : v;
@@ -77,6 +81,16 @@ static uint32_t MapJoyConRight(u64 buttons) {
 	return mask;
 }
 
+// A stick as direction buttons; diagonals give two. The stick's up is positive
+static uint32_t StickDirections(float x, float y) {
+	uint32_t mask = INPUT_BTN_NONE;
+	if (y > kStickDirThreshold)       mask |= INPUT_BTN_UP;
+	else if (y < -kStickDirThreshold) mask |= INPUT_BTN_DOWN;
+	if (x < -kStickDirThreshold)      mask |= INPUT_BTN_LEFT;
+	else if (x > kStickDirThreshold)  mask |= INPUT_BTN_RIGHT;
+	return mask;
+}
+
 // The hardware profile a pad is reported as, from what is connected to it
 static uint32_t ProfileFor(const PadState& pad) {
 	if (padIsHandheld(&pad))
@@ -92,6 +106,35 @@ static uint32_t ProfileFor(const PadState& pad) {
 	return INPUT_HW_SWITCH_PRO;
 }
 
+// A controller's battery as 0-100 (libnx reports 0-4) and whether it is charging. A pair of Joy-Con, or the
+// console's own controls in handheld mode, are two batteries: the lower one is shown, and the pair is charging
+// only when both are
+static void ReadBattery(const PadState& pad, int channel, uint32_t hw, uint32_t& level, bool& charging) {
+	HidPowerInfo first = {}, second = {};
+	bool pair = false;
+
+	if (padIsHandheld(&pad)) {
+		hidGetNpadPowerInfoSplit(HidNpadIdType_Handheld, &first, &second);
+		pair = true;
+	} else {
+		const HidNpadIdType id = (HidNpadIdType)(HidNpadIdType_No1 + channel);
+		if (hw == INPUT_HW_SWITCH_JOYCONS) {
+			hidGetNpadPowerInfoSplit(id, &first, &second);
+			pair = true;
+		} else {
+			hidGetNpadPowerInfoSingle(id, &first);
+		}
+	}
+
+	u32 battery = first.battery_level;
+	charging = first.is_charging;
+	if (pair) {
+		if (second.battery_level < battery) battery = second.battery_level;
+		charging = first.is_charging && second.is_charging;
+	}
+	level = (battery > 4 ? 4 : battery) * 25;
+}
+
 NxInputDriver::NxInputDriver()
 	: touchedPrev(false), touchReady(false)
 {
@@ -100,6 +143,7 @@ NxInputDriver::NxInputDriver()
 	for (int i = 0; i < kChannels; i++) {
 		vibHandleCount[i] = 0;
 		vibStyle[i] = 0;
+		stickDirs[i] = INPUT_BTN_NONE;
 		vibHandheld[i] = false;
 		vibLastOn[i] = false;
 		rumbleRequest[i] = false;
@@ -239,6 +283,7 @@ void NxInputDriver::update() {
 			else if (hw == INPUT_HW_SWITCH_JOYCON_R) map = MapJoyConRight;
 
 			padData.hw_connected[hw] = true;
+			ReadBattery(pad, i, hw, padData.hw_battery_level[hw], padData.hw_charging[hw]);
 			padData.hw_buttons_d[hw] = map(padGetButtonsDown(&pad));
 			padData.hw_buttons_h[hw] = map(padGetButtons(&pad));
 			padData.hw_buttons_r[hw] = map(padGetButtonsUp(&pad));
@@ -276,6 +321,20 @@ void NxInputDriver::update() {
 			if (std::abs(padData.hw_substickX[hw]) > std::abs(padData.substickX))    padData.substickX = padData.hw_substickX[hw];
 			if (std::abs(padData.hw_substickY[hw]) > std::abs(padData.substickY))    padData.substickY = padData.hw_substickY[hw];
 		}
+
+		// A single Joy-Con's D-pad is its stick (its four buttons are the face buttons when it is held
+		// sideways), so the stick is also reported as direction buttons, for apps to map. They go in the
+		// Joy-Con's own profile only, after the merge: the menu already reads the stick itself, and would
+		// otherwise step through the elements while the stick is moving the pointer
+		uint32_t dirs = INPUT_BTN_NONE;
+		for (uint32_t hw : { INPUT_HW_SWITCH_JOYCON_L, INPUT_HW_SWITCH_JOYCON_R }) {
+			if (!padData.hw_connected[hw]) continue;
+			dirs = StickDirections(padData.hw_stickX[hw], padData.hw_stickY[hw]);
+			padData.hw_buttons_h[hw] |= dirs;
+			padData.hw_buttons_d[hw] |= dirs & ~stickDirs[i];
+			padData.hw_buttons_r[hw] |= stickDirs[i] & ~dirs;
+		}
+		stickDirs[i] = dirs;
 
 		// Touch belongs to channel 0 and stays out of the hardware profiles: it drives the UI like a pointer
 		// click (touch down, held and up synthesize the primary button) and is nothing a game can map

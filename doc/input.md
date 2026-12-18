@@ -38,6 +38,16 @@ platform.
   top X and left Y, its SL and SR rail buttons are L and R, and its stick is
   turned with the controller. This replaces Wiimote orientation for it, so no
   setting is needed.
+  Because that stick is also the Joy-Con's only D-pad, it is reported as
+  `INPUT_BTN_UP/DOWN/LEFT/RIGHT` in that Joy-Con's own profile (never in the
+  unified buttons, so the menu doesn't step through widgets while the stick
+  moves the pointer), for apps that want to map it.
+* **Battery.** A driver that can read a controller's battery fills
+  `hw_battery_level` (0-100) and `hw_charging` in that controller's profile.
+  `NxInputDriver` does, for every Switch controller; for a Joy-Con pair, or the
+  console's own controls in handheld mode, it reports the lower of the two
+  batteries, and charging only when both are. The other drivers leave them at
+  zero.
 * **Wiimote orientation.** `InputDriver::setWiimoteOrientation()` selects
   `WIIMOTE_ORIENTATION_VERTICAL` or `WIIMOTE_ORIENTATION_HORIZONTAL`; the
   semantic Accept/Cancel triggers resolve to A/B (vertical) or 2/1
