@@ -36,26 +36,27 @@ export DEVKITPRO=/opt/devkitpro
 export DEVKITPPC=$DEVKITPRO/devkitPPC
 ```
 
-### All platforms
+### GameCube, Wii and Wii U: devkitPPC
 
-Install `devkitPPC` and the PowerPC portlibs:
+Install `devkitPPC` and the PowerPC portlibs (not needed if you only build for
+Switch, which uses devkitA64, below):
 
 ```sh
 dkp-pacman -S devkitPPC ppc-pkg-config ppc-freetype ppc-libpng ppc-zlib \
               ppc-libvorbisidec ppc-libogg
 ```
 
-The three emulators also need `ppc-mxml` (libgui itself does not):
+The three emulators also need `ppc-mxml` on these consoles (libgui itself does not):
 
 ```sh
 dkp-pacman -S ppc-mxml
 ```
 
-You also need **CMake** and **Ninja**, which are used to build `libsmb2`
+For every platform you also need **CMake** and **Ninja**, which are used to build `libsmb2`
 (section 2). If `ninja` is not on your `PATH`, install it with your system
 package manager (for example `apt install ninja-build`).
 
-The language files (`data/lang/*.lang`) are compiled to message catalogs by the build, so it also needs **msgfmt**
+The language files (`data/lang/*.lang`) are compiled to message catalogs by the build, so every platform also needs **msgfmt**
 from GNU gettext (for example `apt install gettext`; on devkitPro's MSYS2 `pacman -S gettext`). The build stops with a
 message if it is missing.
 
@@ -82,17 +83,22 @@ Install the Wii U toolchain, which provides `wut` (and with it `libwhb`):
 dkp-pacman -S wiiu-dev
 ```
 
-### Nintendo Switch
-
-Install the Switch toolchain, which provides libnx, deko3d and `uam` (the shader compiler the build runs on
+### Switchll the Switch toolchain, which provides libnx, deko3d and `uam` (the shader compiler the build runs on
 `source/drivers/nx/shaders`), plus the Switch portlibs. GNU gettext (`msgfmt`) is needed for the language files, as on
 every platform:
 
 ```sh
 dkp-pacman -S switch-dev switch-portlibs
+export DEVKITA64=$DEVKITPRO/devkitA64
 ```
 
-Switch support covers the libgui demo so far; the emulators do not build for it yet.
+The emulators also need `mxml`. devkitPro only packages it for PowerPC (`ppc-mxml`), so each emulator
+repository carries a script that builds the static library from source and installs it into the Switch portlibs
+(libgui itself does not need it). Run it once from the emulator's root directory:
+
+```sh
+bash .github/scripts/build-mxml-switch.sh
+```
 
 ## 2. Build the libraries that come from source
 
@@ -166,22 +172,23 @@ cd <project>
 make -f Makefile.wii -j3      # Wii
 make -f Makefile.gc -j3       # GameCube
 make -f Makefile.wiiu -j3     # Wii U
-make -f Makefile.switch -j3   # Switch (libgui demo only for now)
+make -f Makefile.switch -j3   # Switch
 ```
 
 Running plain `make` builds all four platforms, so it needs every dependency
 above to be installed. Each platform also has a matching clean target
 (`make wii-clean`, `gc-clean`, `wiiu-clean`, `switch-clean`, or `clean` for all).
 
-| Project | Wii | GameCube | Wii U |
-|---|---|---|---|
-| libgui (demo app) | `libgui-wii-demo.dol` | `libgui-gc-demo.dol` | `libgui-wiiu-demo.wuhb` (Switch: `libgui-switch-demo.nro`) |
-| Snes9x GX | `executables/snes9xgx-wii.dol` | `executables/snes9xgx-gc.dol` | `executables/snes9xgx-wiiu.wuhb` |
-| FCE Ultra GX | `executables/fceugx-wii.dol` | `executables/fceugx-gc.dol` | `executables/fceugx-wiiu.wuhb` |
-| Visual Boy Advance GX | `executables/vbagx-wii.dol` | `executables/vbagx-gc.dol` | `executables/vbagx-wiiu.wuhb` |
+| Project | Wii | GameCube | Wii U | Switch |
+|---|---|---|---|---|
+| libgui (demo app) | `libgui-wii-demo.dol` | `libgui-gc-demo.dol` | `libgui-wiiu-demo.wuhb` | `libgui-switch-demo.nro` |
+| Snes9x GX | `executables/snes9xgx-wii.dol` | `executables/snes9xgx-gc.dol` | `executables/snes9xgx-wiiu.wuhb` | `executables/snes9xgx-switch.nro` |
+| FCE Ultra GX | `executables/fceugx-wii.dol` | `executables/fceugx-gc.dol` | `executables/fceugx-wiiu.wuhb` | `executables/fceugx-switch.nro` |
+| Visual Boy Advance GX | `executables/vbagx-wii.dol` | `executables/vbagx-gc.dol` | `executables/vbagx-wiiu.wuhb` | `executables/vbagx-switch.nro` |
 
 The libgui demo is written to the repository root; the emulators write to
-`executables/`. The Wii U build produces an `.rpx` and packages it into a `.wuhb` for Aroma.
+`executables/`. The Wii U build produces an `.rpx` and packages it into a `.wuhb` for Aroma. The Switch build produces an
+`.nro` for the Homebrew Menu.
 To install a build, copy it to your SD card as described in the project's
 README (the Wii `.dol` is renamed to `boot.dol` inside `apps/<project>/`).
 
@@ -199,7 +206,8 @@ to the compiler flags. See [Logging](logging.md).
 * **`cannot find -lsmb2`, `-lmocha` or `-ldvm`**: the library for that
   platform has not been installed yet (section 2). `libsmb2` is installed
   separately for each platform.
-* **`cannot find -lmxml`**: install `ppc-mxml` (the emulators only).
+* **`cannot find -lmxml`**: install `ppc-mxml` (the emulators only). On Switch, run the emulator's
+  `.github/scripts/build-mxml-switch.sh` instead (section 1).
 * **Wii U libraries missing on a Wii or GameCube build**: they are not needed.
   Check you ran the platform-specific Makefile (`make -f Makefile.wii`) rather
   than plain `make`.

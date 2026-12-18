@@ -19,12 +19,12 @@ all - `platform->getLogger()` returns `nullptr`.
 **Backends.** A `Logger` fans each formatted line out to registered
 `LoggingDriver` backends. Each platform registers the ones it supports:
 
-| Backend | `LogMode` / mask bit | GameCube | Wii | Wii U |
-|---|---|---|---|---|
-| Console debug output | `OSReport` / `LOGGER_OSREPORT` | `SYS_Report` | `SYS_Report` | `OSReport` |
-| UDP | `UDP` / `LOGGER_UDP` | - | Yes | Yes |
-| Serial | `SerialGecko` / `LOGGER_SERIAL` | USB Gecko (EXI) | USB Gecko (EXI) | USB serial adapter, if the optional `usbserial` module's header is available at build time |
-| File | `File` / `LOGGER_FILE` | Yes | Yes | Yes |
+| Backend | `LogMode` / mask bit | GameCube | Wii | Wii U | Switch |
+|---|---|---|---|---|---|
+| Console debug output | `OSReport` / `LOGGER_OSREPORT` | `SYS_Report` | `SYS_Report` | `OSReport` | `svcOutputDebugString` |
+| UDP | `UDP` / `LOGGER_UDP` | - | Yes | Yes | Yes |
+| Serial | `SerialGecko` / `LOGGER_SERIAL` | USB Gecko (EXI) | USB Gecko (EXI) | USB serial adapter, if the optional `usbserial` module's header is available at build time | - |
+| File | `File` / `LOGGER_FILE` | Yes | Yes | Yes | Yes |
 
 * **Console debug output** needs no hardware, and is what Dolphin and Cemu
   capture, so logging works in an emulator with no configuration.
@@ -41,7 +41,7 @@ all - `platform->getLogger()` returns `nullptr`.
   earlier run's log), and works the same on every platform because it goes
   through the mounted storage. By default the platform points it at
   `debug.log` at the root of the first mounted storage device (SD, then USB on
-  Wii; SD on Wii U; the SD2SP2 card on GameCube). `LogFlushPolicy` picks the
+  Wii; SD on Wii U and Switch; the SD2SP2 card on GameCube). `LogFlushPolicy` picks the
   trade-off: `Immediate` flushes every line (safest against a crash or power
   loss), `EveryNWrites` flushes every N lines, and `Never` leaves it to the C
   library and shutdown (fastest).

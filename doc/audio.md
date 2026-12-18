@@ -8,7 +8,11 @@ voice. `GuiSound::setDefaultVolume(VOLUME_TYPE::MUSIC, ...)` and
 categories; changing the music volume takes effect immediately on the track
 that is playing. OGG decoding is done by the platform-independent
 `GuiSoundOggPlayer` (Tremor) on a background thread, on every platform. On
-Wii U, sound is mixed to both the TV and the GamePad.
+Wii U, sound is mixed to both the TV and the GamePad. On Switch, audren plays
+the 16 voices and the stream through the console's own output, with a thread
+refilling the stream once per renderer frame; the one-shot PCM assets are
+big-endian, as the Wii and Wii U play them natively, and are byte-swapped as
+they are copied into the audio memory pool.
 
 
 [Back to the README](../README.md)

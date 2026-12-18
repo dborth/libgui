@@ -5,7 +5,7 @@ https://github.com/dborth/libgui (Under GPL License)
 [Changelog](CHANGELOG.md) ·
 [Latest build](https://github.com/dborth/libgui/releases/tag/Pre-release)
 
-libgui is a GUI library for the **GameCube, Wii, and Wii U** created to
+libgui is a GUI library for the **GameCube, Wii, Wii U, and Switch** created to
 help structure the design of a complicated GUI interface, and to enable
 an author to create a sophisticated, feature-rich GUI. It was originally
 conceived and written after I started to design a GUI for Snes9x GX, and
@@ -13,11 +13,12 @@ found libwiisprite and GRRLIB inadequate for the purpose.
 
 libgui powers the GUI of several homebrew emulators, including
 Snes9x GX, FCE Ultra GX, Visual Boy Advance GX, and DOSBox Wii. It is a 
-single, shared codebase that targets three different consoles from one 
-source tree - GameCube and Wii share one driver set, and Wii U runs on 
-modern GX2/GPU hardware through an entirely separate one, but the 
-`GuiElement`/`GuiWindow`/`GuiButton`/etc. class hierarchy your app
-is built from is identical on all three. It was designed to be flexible 
+single, shared codebase that targets four different consoles from one
+source tree - GameCube and Wii share one driver set, while Wii U (GX2) and
+Switch (deko3d) each run on modern GPU hardware through a driver set of their
+own, but the `GuiElement`/`GuiWindow`/`GuiButton`/etc. class hierarchy your app
+is built from is identical on all four. Snes9x GX, FCE Ultra GX, and Visual
+Boy Advance GX build for all four consoles. It was designed to be flexible
 and is easy to modify - don't be afraid to change the way it works or 
 expand it to suit your GUI's purposes! If you do, and you think your 
 changes might benefit others, please share them so they might be added 
@@ -26,9 +27,10 @@ to the project!
 
 ### Features
 
-* **Three platforms, one codebase.** GameCube, Wii, and Wii U builds all
+* **Four platforms, one codebase.** GameCube, Wii, Wii U, and Switch builds all
   compile from the same `source/libgui` and application code - no
-  `#ifdef`s in your GUI logic, no per-platform art or asset variants.
+  `#ifdef`s in your GUI logic. Wii U and Switch only differ in using a
+  higher-resolution copy of the same art.
 * **A real hardware abstraction layer.** Every platform touchpoint
   (video, audio, input, storage, threading, logging) sits behind a small
   set of abstract driver interfaces (see [Architecture](#architecture)
@@ -50,8 +52,9 @@ to the project!
   platform, with separate global music and sound-effect volumes.
 * **Storage** - SD, USB, DVD, and network shares behind one
   `FileSystemDriver`, with full hot-plug detection: up to three
-  simultaneous USB drives on Wii and Wii U, SD Gecko cards on GameCube,
-  and FAT, exFAT, and NTFS volumes on Wii U USB. See
+  simultaneous USB drives on Wii, Wii U, and Switch, SD Gecko cards on
+  GameCube, FAT, exFAT, and NTFS volumes on Wii U USB, and FAT and exFAT
+  (plus NTFS and ext with the GPL build of libusbhsfs) on Switch USB. See
   [Storage](doc/storage.md).
 * **Network shares (SMB)** through libsmb2 on all four consoles,
   mounted as an ordinary `smb:/` device so the rest of the app reads and
@@ -65,14 +68,16 @@ to the project!
   Gecko / USB serial adapter, or a log file - compiled out entirely when
   disabled. See [Logging](doc/logging.md).
 * **Consistent input across every controller** - GameCube pad, Wiimote
-  (IR pointer, Nunchuk, Classic Controller), Wii U Pro Controller, and
-  the Wii U GamePad (sticks, buttons, and touch) all arrive as the same
-  per-channel input snapshot, with adaptive IR pointer smoothing and
-  menu rumble feedback. See [Input](doc/input.md).
+  (IR pointer, Nunchuk, Classic Controller), Wii U Pro Controller, the
+  Wii U GamePad (sticks, buttons, and touch), and on Switch the Pro
+  Controller, Joy-Con (a pair, handheld mode, or a single one held
+  sideways), and touch screen all arrive as the same per-channel input
+  snapshot, with adaptive IR pointer smoothing and menu rumble feedback.
+  See [Input](doc/input.md).
 * **A proper application lifecycle** - a single `Platform` object
   reports running/paused/exiting state and hardware events (power and
-  reset buttons, the Wii U HOME menu and close requests) the same way on
-  every console. See [Application lifecycle](#application-lifecycle).
+  reset buttons, the Wii U and Switch HOME menus and close requests) the
+  same way on every console. See [Application lifecycle](#application-lifecycle).
 
 
 ### Supported Platforms
@@ -82,11 +87,10 @@ to the project!
 | GameCube | devkitPPC + libogc2 | GX | AESND | PAD | SD Gecko (slot A/B), SD2SP2, GC Loader, DVD, SMB (Broadband Adapter) |
 | Wii | devkitPPC + libogc2 | GX | AESND | WPAD (Wiimote/Nunchuk/Classic/Pro), plus Wii U GamePad support | SD, up to 3 USB, DVD, SMB |
 | Wii U | devkitPPC + wut + libwhb | GX2 | AX (sndcore2) | VPAD (GamePad), KPAD/WPAD (Wiimote/Nunchuk/Classic/Pro) | SD, up to 3 USB (FAT/exFAT/NTFS), SMB |
-| Switch | devkitA64 + libnx + deko3d | deko3d | audren | Pro Controller, Joy-Con (dual or handheld), touch screen | SD, up to 3 USB (FAT/exFAT, plus NTFS/ext with the GPL libusbhsfs), SMB |
+| Switch | devkitA64 + libnx + deko3d | deko3d | audren | Pro Controller, Joy-Con (pair, handheld, or a single one held sideways), touch screen | SD, up to 3 USB (FAT/exFAT, plus NTFS/ext with the GPL libusbhsfs), SMB |
 
 Wii U and Switch render a separate, higher-resolution asset set (`data/images_hd`, selected in `Makefile.wiiu` and
-`Makefile.switch`)
-`libgui/` layout code still works in the one shared configurable coordinate space (eg:  640x480).
+`Makefile.switch`). `libgui/` layout code still works in the one shared configurable coordinate space (eg: 640x480).
 
 
 ### Architecture
@@ -131,13 +135,16 @@ struct PlatformConfig {
 };
 ```
 
-There are three concrete `Platform` implementations - `GameCubePlatform`
-and `WiiPlatform` (sharing GameCube/Wii's driver set), and `WutPlatform`
-(Wii U) - selected once at startup based on the build:
+There are four concrete `Platform` implementations - `GameCubePlatform`
+and `WiiPlatform` (sharing GameCube/Wii's driver set), `WutPlatform`
+(Wii U), and `NxPlatform` (Switch) - selected once at startup based on the
+build:
 
 ```cpp
 #ifdef __WIIU__
 static WutPlatform platformInstance;
+#elif defined(__SWITCH__)
+static NxPlatform platformInstance;
 #elif defined(HW_DOL)
 static GameCubePlatform platformInstance;
 #else
@@ -153,13 +160,13 @@ on - talks only to the interfaces below.
 
 #### The driver interfaces
 
-| Interface | Responsibility | GameCube/Wii (`drivers/ogc`) | Wii U (`drivers/wut`) |
-|---|---|---|---|
-| `VideoDriver` | Frame lifecycle, screen size/refresh rate/delta time; hands out an `ImageRenderer` (textured quads and triangle meshes; a mesh that keeps being drawn is kept as a GX display list or as GX2 vertex buffers) and `GlyphRenderer` (glyph quads + solid rectangles) | `OgcVideoDriver` - raw GX, double-buffered XFB | `WutVideoDriver` - GX2 + libwhb's `WHBGfx*` helpers, backed by two small custom GX2 shaders (`Texture2DShader`, `ColorShader`). UI draws are recorded into a list and replayed once for the TV and once for the GamePad, instead of switching render targets on every individual draw |
-| `AudioDriver` | Fixed one-shot PCM voices plus one background OGG stream | `OgcAudioDriver` - AESND | `WutAudioDriver` - AX (sndcore2), 16 voice slots plus a ring-buffered stereo stream path, mixed to both the TV and the GamePad |
-| `InputDriver` | Polls hardware and produces a per-channel `InputPadData` snapshot each frame, consumed by a persistent `InputController` per channel; controls rumble and Wiimote orientation | `OgcInputDriver` - PAD (GameCube); the Wii's `WiiInputDriver` derives from it and adds WPAD (Wiimote, Nunchuk, Classic, Wii U Pro Controller), plus Wii U GamePad via the vendored `libwiidrc` | `WutInputDriver` - VPAD (GamePad stick/buttons/touch) and KPAD/WPAD for up to 4 Wiimotes/Nunchuks/Classic/Pro Controllers |
-| `FileSystemDriver` | Storage device enumeration, mount/poll, hot-plug detection, and the network-share driver (`StorageDevice`, `MountResult`, `SmbDriver`) | `WiiFileSystemDriver` / `GameCubeFileSystemDriver`, with `OgcSmbDriver` | `WutFileSystemDriver`, with `WutSmbDriver` |
-| `ThreadDriver` | Raw thread/mutex/condition-variable primitives | `OgcThreadDriver` - libogc's LWP | `WutThreadDriver` - coreinit's `OSThread`/`OSMutex`/`OSCondition` |
+| Interface | Responsibility | GameCube/Wii (`drivers/ogc`) | Wii U (`drivers/wut`) | Switch (`drivers/nx`) |
+|---|---|---|---|---|
+| `VideoDriver` | Frame lifecycle, screen size/refresh rate/delta time; hands out an `ImageRenderer` (textured quads and triangle meshes; a mesh that keeps being drawn is kept as a GX display list, as GX2 vertex buffers, or in shared GPU memory) and `GlyphRenderer` (glyph quads + solid rectangles) | `OgcVideoDriver` - raw GX, double-buffered XFB | `WutVideoDriver` - GX2 + libwhb's `WHBGfx*` helpers, backed by two small custom GX2 shaders (`Texture2DShader`, `ColorShader`). UI draws are recorded into a list and replayed once for the TV and once for the GamePad, instead of switching render targets on every individual draw | `NxVideoDriver` - deko3d, backed by four GLSL shaders compiled by `uam` at build time. The UI is always rendered at 1920x1080 and the system scales it to the panel in handheld mode, so docking and undocking need no handling. Draws are recorded straight into the frame's command buffer from a per-frame vertex arena, with two frames in flight |
+| `AudioDriver` | Fixed one-shot PCM voices plus one background OGG stream | `OgcAudioDriver` - AESND | `WutAudioDriver` - AX (sndcore2), 16 voice slots plus a ring-buffered stereo stream path, mixed to both the TV and the GamePad | `NxAudioDriver` - audren, 16 one-shot voice slots plus a streaming voice, with a thread calling `audrvUpdate()` once per renderer frame |
+| `InputDriver` | Polls hardware and produces a per-channel `InputPadData` snapshot each frame, consumed by a persistent `InputController` per channel; controls rumble and Wiimote orientation | `OgcInputDriver` - PAD (GameCube); the Wii's `WiiInputDriver` derives from it and adds WPAD (Wiimote, Nunchuk, Classic, Wii U Pro Controller), plus Wii U GamePad via the vendored `libwiidrc` | `WutInputDriver` - VPAD (GamePad stick/buttons/touch) and KPAD/WPAD for up to 4 Wiimotes/Nunchuks/Classic/Pro Controllers | `NxInputDriver` - libnx pad for up to four players (Pro Controller, Joy-Con pair, handheld controls, or a single Joy-Con held sideways) and the touch screen on channel 0 |
+| `FileSystemDriver` | Storage device enumeration, mount/poll, hot-plug detection, and the network-share driver (`StorageDevice`, `MountResult`, `SmbDriver`) | `WiiFileSystemDriver` / `GameCubeFileSystemDriver`, with `OgcSmbDriver` | `WutFileSystemDriver`, with `WutSmbDriver` | `NxFileSystemDriver` (SD, plus USB through libusbhsfs), with `NxSmbDriver` |
+| `ThreadDriver` | Raw thread/mutex/condition-variable primitives | `OgcThreadDriver` - libogc's LWP | `WutThreadDriver` - coreinit's `OSThread`/`OSMutex`/`OSCondition` | `NxThreadDriver` - libnx's `Thread`/`Mutex`/`CondVar` |
 
 The `Logger` (see [Logging](doc/logging.md)) is owned by `Platform` alongside
 these drivers and fans each log line out to a set of `LoggingDriver`
@@ -176,14 +183,15 @@ expressed in the same units on every platform.
 pause, or reset, regardless of console:
 
 * `getStatus()` returns `Status::Running`, `Status::Paused`, or
-  `Status::Exiting`. On Wii U the status is `Paused` whenever the app is
-  not in the foreground (for example while the HOME menu overlay is up);
-  the video and audio drivers skip their work while paused, and the app
-  keeps running. Once the OS asks the app to close, or the app calls
+  `Status::Exiting`. On Wii U and Switch the status is `Paused` whenever the
+  app is not in the foreground (for example while the HOME menu is up, or on
+  Switch while the console is asleep); the video drivers skip their work while
+  paused (and on Wii U so does the audio driver), and the app keeps running. Once the OS asks the app to close, or the app calls
   `triggerExit()`, the status becomes `Exiting` and stays there.
 * `getSystemEvent()` reports hardware/OS events: `ShutdownRequested`
   (the power button on the console or a Wiimote on Wii; a close/standby
-  request from Cafe OS on Wii U) and `ResetRequested` (the reset button,
+  request from Cafe OS on Wii U; the exit request from the Switch's applet
+  manager) and `ResetRequested` (the reset button,
   Wii only - soft-reset and keep going). GameCube has no hardware event
   source and always reports `None`.
 * `shouldExit()` is true once either `Status::Exiting` is set or a
@@ -193,7 +201,8 @@ pause, or reset, regardless of console:
   the platform expects: Wii U asks Cafe OS to return to the system menu
   (or loader) and waits for the app to leave the foreground before
   exiting; Wii performs an IOS power-off when a power button started the
-  exit, and otherwise exits normally; GameCube exits. It does not return.
+  exit, and otherwise exits normally; GameCube exits; Switch exits back to
+  whatever launched the app (the Homebrew Menu). It does not return.
 
 Background threads must be stopped before `requestExit()` - see
 `Thread::JoinAll()` under [Threading](doc/threading.md). The demo's `main()`
@@ -203,7 +212,7 @@ shows the intended order:
 PlatformConfig config;
 config.canvasWidth = 640;
 config.canvasHeight = 480;
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__SWITCH__)
 config.assetScaleX = 3.0f; // data/images_hd in the demo is authored at 3x/2.25x the 640x480 canvas (ie: 1920x1080)
 config.assetScaleY = 2.25f;
 #endif
@@ -221,7 +230,7 @@ platform->requestExit();
 libgui/
 ├── Makefile[.wii|.gc|.wiiu|.switch]   # per-platform build, dispatched by the top-level Makefile
 ├── doc/                       # topic guides (also included in the doxygen docs)
-├── data/                      # images/fonts/sounds/lang - one shared asset set, bin2o'd for all 3 platforms
+├── data/                      # images (GameCube/Wii), images_hd (Wii U/Switch), fonts, sounds, lang - bin2o'd into every build
 ├── meta/                      # Wii U .wuhb icon/splash assets, Switch .nro icon
 └── source/
     ├── demo.cpp / demo.h      # entry point / app template
@@ -242,11 +251,11 @@ libgui/
     │   │   │                   #   SMB, and the SysReport/UDP/USB Gecko logging backends)
     │   │   ├── wii/            # WiiPlatform, WiiInputDriver, WiiFileSystemDriver, WiiUsbMulti, libwiidrc
     │   │   └── gamecube/       # GameCubePlatform, GameCubeFileSystemDriver
-    │   └── wut/                # Wii U implementation (video, audio, input, threads, storage, SMB,
-    │       │                   #   USB hot-plug probe, libdvm glue, and the OSReport/UDP/USB serial
-    │       │                   #   logging backends)
+    │   ├── wut/                # Wii U implementation (video, audio, input, threads, storage, SMB,
+    │   │   │                   #   USB hot-plug probe, libdvm glue, and the OSReport/UDP/USB serial
+    │   │   │                   #   logging backends)
     │   │   └── shaders/        # the GX2 shader plumbing
-    │   └── nx/                 # Nintendo Switch implementation (deko3d video, audren audio, pad/touch input,
+    │   └── nx/                 # Switch implementation (deko3d video, audren audio, pad/touch input,
     │       │                   #   threads, SD/libusbhsfs storage, SMB, svc/UDP logging backends)
     │       └── shaders/        # the deko3d GLSL shaders, compiled by uam at build time
     │
@@ -295,7 +304,7 @@ libgui, Snes9x GX, FCE Ultra GX, Visual Boy Advance GX, and DOSBox Wii share one
 and one set of dependencies, so there is a single build guide for all of them:
 **[Building](doc/building.md)**. It covers installing devkitPro and `libogc2`
 (GameCube/Wii), `wut` (Wii U) or libnx (Switch), and building `libsmb2` (all platforms),
-`libmocha` and `libdvm` (Wii U) from the `dborth` forks, and libusbhsfs (Switch).
+`libmocha` and `libdvm` (Wii U) from the `dborth` forks, and libusbhsfs (Switch, optional, from upstream).
 
 Once the dependencies are installed, from the repository root:
 
@@ -317,7 +326,7 @@ To enable logging, add `-DLOGGING_ENABLED=1` to the build's compiler flags
 
 The GitHub Actions workflow builds all four platforms on every push, deploys
 the doxygen documentation to GitHub Pages, and keeps a rolling pre-release
-with the latest `.dol`, `.rpx`, and `.wuhb` builds. It is also the most
+with the latest `.dol`, `.rpx`, `.wuhb`, and `.nro` builds. It is also the most
 up-to-date reference for the build steps.
 
 
@@ -345,8 +354,8 @@ The API reference is generated with doxygen from the source and this README,
 and published at https://dborth.github.io/libgui/
 
 This covers both the core GUI classes (`source/libgui`) and the platform
-driver layer (`source/drivers`), including the GameCube/Wii (`ogc`) and
-Wii U (`wut`) driver implementations.
+driver layer (`source/drivers`), including the GameCube/Wii (`ogc`), Wii U
+(`wut`), and Switch (`nx`) driver implementations.
 
 
 ### Credits
@@ -355,12 +364,17 @@ This library was wholly designed and written by Tantric. Thanks
 also to the authors of GRRLIB and libwiisprite for laying the foundations.
 Thanks to mvit for the artwork and Peter de Man for the music used in the
 template. Thanks to FIX94 for `libwiidrc`, letting a Wii app use a Wii U
-GamePad.
+GamePad, and to DarkMatterCore for `libusbhsfs`, which gives the Switch
+build USB storage.
 
 
 ### Update History
 
 See [CHANGELOG.md](CHANGELOG.md) for the full, version-by-version history.
+
+**[Unreleased]** adds Switch support (deko3d video, audren audio, libnx pad and
+touch input, SD and USB storage, SMB network shares, logging), built as a homebrew `.nro` from
+the same source tree as the other three consoles. See [Architecture](#architecture) above.
 
 **[2.01 - October 1, 2026]** batches Wii U UI drawing into one TV pass and one
 GamePad pass per frame instead of switching render targets on every draw

@@ -7,7 +7,7 @@ All notable changes to libgui are documented here. Versions follow
 
 ### Added
 
-**Nintendo Switch: the libgui demo builds as a homebrew `.nro`** (`drivers/nx`, `Makefile.switch`)
+**Switch: the libgui demo builds as a homebrew `.nro`** (`drivers/nx`, `Makefile.switch`)
 * `NxPlatform`: the libnx applet lifecycle (`appletMainLoop()` pumped once per frame by `getSystemEvent()`, focus
   changes become `Status::Paused`, the exit request becomes `ShutdownRequested`).
 * `NxVideoDriver`: deko3d. The UI is always rendered at 1920x1080 and the system scales it to the panel in handheld
@@ -15,7 +15,7 @@ All notable changes to libgui are documented here. Versions follow
   shaders (`drivers/nx/shaders`) are compiled by `uam` at build time and linked in. Draws are recorded straight into the
   frame's command buffer from a per-frame vertex arena, two frames in flight; textures and meshes are sub-allocated from
   shared memory blocks (`NxGpuHeap`) and a texture or mesh freed while a frame may still use it is held back until that
-  frame retires.
+  frame retires. The end of the shader code block is left unused, as a GPU hardware bug makes it unusable for shaders.
 * `NxAudioDriver`: audren. 16 one-shot voices and the OGG stream, with a thread calling `audrvUpdate()` per renderer
   frame. The PCM assets are big-endian 16-bit (as the Wii and Wii U play them natively) and are byte-swapped as they are
   copied into the audio memory pool.
@@ -30,9 +30,16 @@ All notable changes to libgui are documented here. Versions follow
 * Logging: `NxLoggerSvc` (`svcOutputDebugString`, the `OSReport` slot) and `NxLoggerUdp`; the file backend is generic.
 * `Time.h` gains the Switch's 19.2 MHz counter. `NxSwitch.h` wraps `<switch.h>`: libnx has types called `Thread`, `Mutex`
   and `AudioDriver`, which are renamed on the way in so they do not collide with libgui's classes.
-* Status: written against the libnx and deko3d headers and syntax-checked; not yet run on hardware.
+* Runs on hardware. The emulator ports (Snes9x GX, FCE Ultra GX, Visual Boy Advance GX) build for Switch on this driver
+  set. The CI workflow builds the Switch demo with the other three platforms and publishes its `.nro` with them.
 
 ### Changed
+
+**The documentation covers the Switch**
+* The README (features, supported platforms, the driver table, application lifecycle, repository layout, credits), the
+  guides (`building`, `storage`, `network-shares`, `input`, `audio`, `logging`, `threading`) and the Doxygen pages
+  describe the Switch alongside GameCube, Wii and Wii U. `doc/building.md` gains the Switch's `DEVKITA64` setting, the
+  `mxml` build the emulators need there, and the Switch output names.
 
 **App exit no longer hangs on a stuck thread**
 * `Thread::JoinAll(timeoutMs = 2000)` asks every thread to stop at once and waits at most `timeoutMs` in all; a thread

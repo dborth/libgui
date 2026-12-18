@@ -2,7 +2,7 @@
 
 Application and library code never calls a platform's threading API; it uses
 `Thread`, `Mutex`, and `Cond` from `source/drivers/`, which forward to the
-platform's `ThreadDriver` (`LWP` on GameCube/Wii, coreinit on Wii U).
+platform's `ThreadDriver` (`LWP` on GameCube/Wii, coreinit on Wii U, libnx on Switch).
 
 **`Thread`** owns at most one backend thread. `start(entry, arg, stackSize,
 priority, wake)` runs `entry(arg)` on a new thread and returns `false` if a
@@ -77,8 +77,8 @@ when the menus are left, before it is resumed or joined.
 thread - including the app's original main thread, which was never started
 through `Thread` - for code that only needs to ask "am I on the GUI thread?".
 
-**`SystemTime`** (`Time.h`) is a monotonic clock that hides `gettime()` and
-`OSGetSystemTime()`: `SystemTime::now()` returns an opaque `Ticks` value, and
+**`SystemTime`** (`Time.h`) is a monotonic clock that hides `gettime()`,
+`OSGetSystemTime()`, and the Switch's system counter: `SystemTime::now()` returns an opaque `Ticks` value, and
 `diffSecs()`, `diffMillisecs()`, and `diffMicrosecs()` convert the interval
 between two samples.
 

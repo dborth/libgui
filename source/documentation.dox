@@ -34,7 +34,7 @@
  * (Platform, VideoDriver, AudioDriver, InputDriver, FileSystemDriver,
  * ThreadDriver, SmbDriver), the Logger, and the Thread/Mutex/Cond wrappers.
  *
- * The concrete implementations live in the ogc and wut subdirectories.
+ * The concrete implementations live in the ogc, wut and nx subdirectories.
  */
 
 /*!
@@ -68,6 +68,22 @@
  * \dir source/drivers/wut/shaders
  * \brief GX2 shader plumbing used by WutVideoDriver: Texture2DShader for
  * images and glyphs, ColorShader for flat rectangles.
+ */
+
+/*!
+ * \dir source/drivers/nx
+ * \brief Switch implementation (libnx, deko3d): deko3d video, audren
+ * audio, libnx pad and touch input, libnx threads, SD and libusbhsfs storage,
+ * libsmb2 network shares and the svcOutputDebugString and UDP logging backends.
+ * Include NxSwitch.h instead of libnx's own umbrella header (switch.h) in any
+ * file that also uses libgui's driver headers.
+ */
+
+/*!
+ * \dir source/drivers/nx/shaders
+ * \brief The deko3d GLSL shaders NxVideoDriver draws with (flat color,
+ * texture and glyph fragment shaders and the shared vertex shader), compiled to
+ * .dksh by uam at build time and linked into the program.
  */
 
 /*!
@@ -160,8 +176,8 @@
  */
 
 /*!
- * \defgroup grp_nx Nintendo Switch
+ * \defgroup grp_nx Switch
  * \ingroup grp_impl
  * \brief deko3d video (with its GLSL shaders), audren audio, libnx pad and touch input,
- * libnx threads, SD and libusbhsfs storage and libsmb2.
+ * libnx threads, SD and libusbhsfs storage, libsmb2 and the svc and UDP log backends.
  */
