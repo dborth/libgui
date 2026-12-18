@@ -3,8 +3,7 @@
 Every storage device is described by a `StorageDevice` (id, display name,
 mount prefix such as `sd:/`, volume label, whether it is removable, whether
 it is mounted automatically at startup, whether it is always shown in a
-device list, and optional capacity/free-space/block-size/read-only
-telemetry). The app enumerates devices, mounts them, and then builds paths
+device list). The app enumerates devices, mounts them, and then builds paths
 with `getMountPath()` / `getPath()`; after that, all file access is ordinary
 POSIX I/O. `getValidLoadDevices()` and `getValidSaveDevices()` list which
 devices make sense as a load or save location on the current platform, and
@@ -35,8 +34,8 @@ interface and mounted through libdvm, which recognizes FAT, exFAT, and NTFS.
 USB on Wii U requires the Mocha CFW component (available under Aroma);
 without it the USB slots are simply absent while the SD card and network
 share continue to work. On Switch, libusbhsfs mounts every filesystem it finds
-by itself (under a name such as `ums0:/`, chosen by the library and counting
-up as drives come and go) and the three slots are handed out in attach order,
+by itself (under a name such as `ums0:/`; the library gives each filesystem the
+lowest number not in use) and the three slots are handed out in attach order,
 so a USB path saved in one session is not guaranteed to name the same drive
 in the next. A drive's volume label is its product name, since libusbhsfs
 does not report the filesystem's own label. USB support is optional on
@@ -62,7 +61,10 @@ device list changed shape so the UI can refresh.
 * *Switch* - the SD card is always present and is never polled. Each cycle
   asks libusbhsfs which filesystems are mounted: a slot whose filesystem is
   still there keeps it, one whose filesystem is gone is freed, and a new
-  filesystem takes the first free slot.
+  filesystem takes the first free slot. libusbhsfs cannot remount a single
+  drive, so `invalidateStorageDevice()` releases the USB slot at once (the
+  device list stops showing it) and the next cycle takes the filesystem back
+  if libusbhsfs still has it mounted.
 
 `isDevicePresent()` is a cheap, cached check that never mounts anything, so
 a UI can list only devices that are actually there (devices flagged

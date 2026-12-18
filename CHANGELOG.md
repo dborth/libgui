@@ -28,6 +28,8 @@ All notable changes to libgui are documented here. Versions follow
   reports its controller's battery in the new `hw_battery_level` and `hw_charging` fields of `InputPadData`. `INPUT_HW_MAX` is now 10. Touch stays out of the profiles and synthesizes A
   like the Wii U GamePad's does.
 * `NxFileSystemDriver`: SD (`sdmc:/`), up to three USB drives through libusbhsfs (optional, `NX_USB_STORAGE`), and SMB.
+  `invalidateStorageDevice()` releases a USB slot (libusbhsfs has no per-device remount), so a drive that is pulled or
+  fails to open drops out of the device list at once, and the next poll takes it back if it is still mounted.
   `NxSmbDriver` is `WutSmbDriver` with the network brought up through nifm (`NxNetwork`, shared with the UDP log backend).
 * Logging: `NxLoggerSvc` (`svcOutputDebugString`, the `OSReport` slot) and `NxLoggerUdp`; the file backend is generic.
 * `Time.h` gains the Switch's 19.2 MHz counter. `NxSwitch.h` wraps `<switch.h>`: libnx has types called `Thread`, `Mutex`
