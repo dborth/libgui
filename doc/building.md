@@ -83,7 +83,9 @@ Install the Wii U toolchain, which provides `wut` (and with it `libwhb`):
 dkp-pacman -S wiiu-dev
 ```
 
-### Switchll the Switch toolchain, which provides libnx, deko3d and `uam` (the shader compiler the build runs on
+### Switch
+
+Install the Switch toolchain, which provides libnx, deko3d and `uam` (the shader compiler the build runs on
 `source/drivers/nx/shaders`), plus the Switch portlibs. GNU gettext (`msgfmt`) is needed for the language files, as on
 every platform:
 
