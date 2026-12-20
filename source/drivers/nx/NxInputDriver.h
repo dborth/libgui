@@ -7,6 +7,7 @@
 #include "NxSwitch.h"
 #include "../InputDriver.h"
 #include "../InputData.h"
+#include "../InputTouch.h"
 
 //!Switch InputDriver: libnx pad for up to four players, and the touch screen on channel 0.
 //!A pad is reported as one of four hardware profiles, by what is connected to it: INPUT_HW_SWITCH_PRO,
@@ -14,9 +15,9 @@
 //!INPUT_HW_SWITCH_JOYCON_L and INPUT_HW_SWITCH_JOYCON_R (a single Joy-Con, held sideways: its buttons
 //!are named by position, see NxInputDriver.cpp). A single Joy-Con's stick is also reported as
 //!INPUT_BTN_UP/DOWN/LEFT/RIGHT, in its profile only (not in the unified buttons). Each profile also reports
-//!its controller's battery. Touch is kept out of the profiles and drives the UI like
-//!a pointer click: touch down, held and up synthesize INPUT_BTN_A. HOME is reserved by the system and
-//!never reaches the app.
+//!its controller's battery. Touch is kept out of the profiles: the primary finger is reported as a TouchPoint on
+//!channel 0, and the InputController turns it into taps and drags. HOME is reserved by the system and never
+//!reaches the app.
 //!\ingroup grp_nx
 class NxInputDriver : public InputDriver {
 	public:
@@ -27,6 +28,7 @@ class NxInputDriver : public InputDriver {
 		void update() override;
 		void setRumble(int channel, bool rumble) override;
 		void setContinuousRumble(int channel, bool continuous) override;
+		void pulse(int channel, Haptic kind, uint32_t sourceHw = INPUT_HW_MAX) override;
 		void stopAllRumble() override;
 
 	private:
@@ -52,6 +54,13 @@ class NxInputDriver : public InputDriver {
 		int continuousRumbleCount[kChannels]; // consecutive frames the motor has been driven
 		int silenceFrames[kChannels];         // frames left in the forced rest after a long continuous run
 
-		bool touchedPrev;
+		bool tapPending[kChannels];
+		int tapFrames[kChannels];             // frames left in the current tap pulse (0 = idle)
+		int tapGapFrames[kChannels];          // frames left in the quiet gap after a tap pulse
+
+		static const int kMaxTouches = 16;
+		TouchTracker touchTracker;
+		TouchSample lastTouches[kMaxTouches];  // the contacts of the last state read, reused if a frame brings none
+		int lastTouchCount;
 		bool touchReady;
 };

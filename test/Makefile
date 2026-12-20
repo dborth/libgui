@@ -2,15 +2,27 @@
 CXX ?= g++
 CXXFLAGS ?= -std=c++11 -O2 -Wall -Wextra
 
-all: out geometry_test paint_test layout_test controller_test translator_test
+all: out geometry_test paint_test layout_test controller_test translator_test touch_test scroll_test
 	./geometry_test
 	./paint_test
 	./layout_test
 	./controller_test
 	./translator_test fixtures/translator.mo
+	./touch_test
+	./scroll_test
 
 controller_test: test_controller.cpp Raster.h ../source/controllerdraw.cpp ../source/controllerlayout.cpp ../source/libgui/GuiGeometry.cpp ../source/libgui/GuiPaint.cpp ../source/libgui/GuiTheme.cpp ../source/libgui/GuiGlyph.h ../source/theme.cpp
 	$(CXX) $(CXXFLAGS) -o $@ test_controller.cpp ../source/controllerdraw.cpp ../source/controllerlayout.cpp ../source/libgui/GuiGeometry.cpp ../source/libgui/GuiPaint.cpp ../source/libgui/GuiTheme.cpp ../source/theme.cpp
+
+# Touch: the contact tracker and gesture recognizer, and the InputController's pointer and A button as they follow them.
+# Scrolling by touch: the arithmetic, and GuiScrollTouch driven through the real controller. Both use the real
+# InputController (not host_stubs.cpp; Platform.h needs the FreeType headers), and are built with the address and
+# undefined-behaviour sanitizers.
+touch_test: test_touch.cpp ../source/drivers/TouchGesture.cpp ../source/drivers/TouchGesture.h ../source/drivers/InputTouch.h ../source/drivers/InputController.cpp ../source/drivers/InputController.h
+	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined -fno-omit-frame-pointer -I../source $(FT_CFLAGS) -o $@ test_touch.cpp ../source/drivers/TouchGesture.cpp ../source/drivers/InputController.cpp
+
+scroll_test: test_scroll.cpp ../source/libgui/GuiScroll.h ../source/libgui/GuiScrollTouch.cpp ../source/libgui/GuiScrollTouch.h ../source/drivers/TouchGesture.cpp ../source/drivers/InputController.cpp
+	$(CXX) $(CXXFLAGS) -fsanitize=address,undefined -fno-omit-frame-pointer -I../source $(FT_CFLAGS) -o $@ test_scroll.cpp ../source/libgui/GuiScrollTouch.cpp ../source/drivers/TouchGesture.cpp ../source/drivers/InputController.cpp
 
 # Also runs the real container and window classes (needs FreeType headers; see below)
 elements: elements_test ui_test text_test popover_test imagedata_test
@@ -85,6 +97,6 @@ verify-lang: translator_test
 		{ grep -q 'charset=' $$f || printf 'msgid ""\nmsgstr "Content-Type: text/plain; charset=UTF-8\\n"\n\n'; tr -d '\r' < $$f; } | msgfmt --no-hash -o $$tmp/$$b.mo -; [ -f $$tmp/$$b.mo ] || { echo "$$f: no translations, so msgfmt writes no catalog"; continue; }; ./translator_test --verify $$f $$tmp/$$b.mo; done; rm -rf $$tmp
 
 clean:
-	rm -rf translator_test translator_tsan fixtures/translator.mo geometry_test paint_test layout_test controller_test popover_test elements_test ui_test text_test imagedata_test out
+	rm -rf touch_test scroll_test translator_test translator_tsan fixtures/translator.mo geometry_test paint_test layout_test controller_test popover_test elements_test ui_test text_test imagedata_test out
 
 .PHONY: all elements clean verify-lang translator_tsan

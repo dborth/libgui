@@ -10,6 +10,7 @@
 #pragma once
 
 #include "InputData.h"
+#include "TouchGesture.h"
 
 //!Logical controller for one input channel. Translates an InputPadData snapshot (sideways Wiimote mapping, deadzone) and drives repeat-delay timing for UI navigation.
 //!\ingroup grp_input
@@ -48,6 +49,17 @@ public:
 	const InputPadData& getPadData() const { return currentData; }
 
 	//!\return true if any button in the mask was pressed this frame (INPUT_BTN_* / INPUT_TRIGGER_*)
+	//! Touch, as gestures. Only channel 0 ever has any. The pointer and the A button in getPadData() already follow
+	//! it (a tap clicks on release; a drag hides the pointer), so a widget that only wants clicks reads nothing here.
+	const TouchGesture& touch() const { return touchRecognizer.gesture(); }
+	//! A widget that scrolls or spins by dragging asks for the drag in progress; see TouchRecognizer::claimDrag().
+	bool claimDrag(const void* who, bool horizontal, bool vertical) { return touchRecognizer.claimDrag(who, horizontal, vertical); }
+	//! The touch in progress is already spoken for (a widget used it to stop a fling): it will not tap
+	void swallowTap() { touchRecognizer.swallowTap(); }
+	//! Seconds of the most recent frame, as update() was given it
+	float getDeltaTime() const { return lastDeltaTime; }
+	TouchTuning& touchTuning() { return touchRecognizer.tuning; }
+
 	bool isPressed(uint32_t logicalButtonMask) const;
 	//!\return true if any button in the mask is held this frame
 	bool isHeld(uint32_t logicalButtonMask) const;
@@ -73,6 +85,9 @@ private:
 	int channel;
 	bool sideways;
 	InputPadData currentData;
+	float lastDeltaTime = 0.0f;
+	TouchRecognizer touchRecognizer;
+	void applyTouch();
 
 	// Analog stick deadzone
 	const float STICK_DEADZONE = 0.2f;
