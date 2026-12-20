@@ -73,6 +73,8 @@ to the project!
   Controller, Joy-Con (a pair, handheld mode, or a single one held
   sideways), and touch screen all arrive as the same per-channel input
   snapshot, with adaptive IR pointer smoothing and menu rumble feedback.
+  Touch is recognized once, for every platform: taps click on release, drags
+  scroll lists with flings, and a tap gives a light haptic pulse.
   See [Input](doc/input.md).
 * **A proper application lifecycle** - a single `Platform` object
   reports running/paused/exiting state and hardware events (power and
@@ -164,7 +166,7 @@ on - talks only to the interfaces below.
 |---|---|---|---|---|
 | `VideoDriver` | Frame lifecycle, screen size/refresh rate/delta time; hands out an `ImageRenderer` (textured quads and triangle meshes; a mesh that keeps being drawn is kept as a GX display list, as GX2 vertex buffers, or in shared GPU memory) and `GlyphRenderer` (glyph quads + solid rectangles) | `OgcVideoDriver` - raw GX, double-buffered XFB | `WutVideoDriver` - GX2 + libwhb's `WHBGfx*` helpers, backed by two small custom GX2 shaders (`Texture2DShader`, `ColorShader`). UI draws are recorded into a list and replayed once for the TV and once for the GamePad, instead of switching render targets on every individual draw | `NxVideoDriver` - deko3d, backed by four GLSL shaders compiled by `uam` at build time. The UI is always rendered at 1920x1080 and the system scales it to the panel in handheld mode, so docking and undocking need no handling. Draws are recorded straight into the frame's command buffer from a per-frame vertex arena, with two frames in flight |
 | `AudioDriver` | Fixed one-shot PCM voices plus one background OGG stream | `OgcAudioDriver` - AESND | `WutAudioDriver` - AX (sndcore2), 16 voice slots plus a ring-buffered stereo stream path, mixed to both the TV and the GamePad | `NxAudioDriver` - audren, 16 one-shot voice slots plus a streaming voice, with a thread calling `audrvUpdate()` once per renderer frame |
-| `InputDriver` | Polls hardware and produces a per-channel `InputPadData` snapshot each frame, consumed by a persistent `InputController` per channel; controls rumble and Wiimote orientation | `OgcInputDriver` - PAD (GameCube); the Wii's `WiiInputDriver` derives from it and adds WPAD (Wiimote, Nunchuk, Classic, Wii U Pro Controller), plus Wii U GamePad via the vendored `libwiidrc` | `WutInputDriver` - VPAD (GamePad stick/buttons/touch) and KPAD/WPAD for up to 4 Wiimotes/Nunchuks/Classic/Pro Controllers | `NxInputDriver` - libnx pad for up to four players (Pro Controller, Joy-Con pair, handheld controls, or a single Joy-Con held sideways) and the touch screen on channel 0 |
+| `InputDriver` | Polls hardware and produces a per-channel `InputPadData` snapshot each frame, consumed by a persistent `InputController` per channel (which also turns touch into taps and drags); controls rumble, haptic taps and Wiimote orientation | `OgcInputDriver` - PAD (GameCube); the Wii's `WiiInputDriver` derives from it and adds WPAD (Wiimote, Nunchuk, Classic, Wii U Pro Controller), plus Wii U GamePad via the vendored `libwiidrc` | `WutInputDriver` - VPAD (GamePad stick/buttons/touch) and KPAD/WPAD for up to 4 Wiimotes/Nunchuks/Classic/Pro Controllers | `NxInputDriver` - libnx pad for up to four players (Pro Controller, Joy-Con pair, handheld controls, or a single Joy-Con held sideways) and the touch screen on channel 0 |
 | `FileSystemDriver` | Storage device enumeration, mount/poll, hot-plug detection, and the network-share driver (`StorageDevice`, `MountResult`, `SmbDriver`) | `WiiFileSystemDriver` / `GameCubeFileSystemDriver`, with `OgcSmbDriver` | `WutFileSystemDriver`, with `WutSmbDriver` | `NxFileSystemDriver` (SD, plus USB through libusbhsfs), with `NxSmbDriver` |
 | `ThreadDriver` | Raw thread/mutex/condition-variable primitives | `OgcThreadDriver` - libogc's LWP | `WutThreadDriver` - coreinit's `OSThread`/`OSMutex`/`OSCondition` | `NxThreadDriver` - libnx's `Thread`/`Mutex`/`CondVar` |
 
@@ -244,8 +246,9 @@ libgui/
     │   ├── SmbDriver.h                          # network-share interface (owned by FileSystemDriver)
     │   ├── Logger.h/.cpp, LoggerFile.h/.cpp     # logging framework + the generic file backend
     │   ├── Thread.h/.cpp, Mutex.h/.cpp, Cond.h/.cpp   # RAII wrappers app/core code uses directly
-    │   ├── InputController.h/.cpp   # per-channel logical controller (repeat/orientation/scroll logic)
+    │   ├── InputController.h/.cpp   # per-channel logical controller (repeat/orientation/scroll logic, touch gestures)
     │   ├── InputData.h, Time.h, OneEuroFilter.h   # input snapshot, monotonic timing, pointer smoothing filter
+    │   ├── InputTouch.h, TouchGesture.h/.cpp      # touch: following the finger, and recognizing taps and drags
     │   │
     │   ├── ogc/                # GameCube + Wii implementation (video, audio, input, threads,
     │   │   │                   #   SMB, and the SysReport/UDP/USB Gecko logging backends)
@@ -264,6 +267,7 @@ libgui/
     │   ├── GuiElement, GuiWindow, GuiButton, GuiImage, GuiImageData,
     │   │   GuiText, GuiTextRenderer, GuiTextTranslator, GuiTrigger
     │   ├── GuiSound, GuiSoundOggPlayer
+    │   ├── GuiScrollTouch, GuiScroll.h   # touch scrolling for a list of rows with a scrollbar
     │   └── ...
     │
     └── widgets/                # ---- Widgets built on the core (owned by the application) ----
@@ -291,7 +295,7 @@ Topic guides, each readable here on GitHub and included in the
 * [Building](doc/building.md) - Toolchain, dependencies (`libsmb2`, `libmocha`, `libdvm`) and build steps for all four consoles
 * [Storage](doc/storage.md) - SD, USB, DVD and network devices, hot-plug and mounting
 * [Network shares (SMB)](doc/network-shares.md) - Connecting to an SMB share as an ordinary `smb:/` device
-* [Input](doc/input.md) - Controllers, the input snapshot, rumble and pointer smoothing
+* [Input](doc/input.md) - Controllers, the input snapshot, touch, rumble and pointer smoothing
 * [Audio](doc/audio.md) - One-shot voices, the OGG stream and volume categories
 * [Threading](doc/threading.md) - Thread, Mutex, Cond and the cooperative stop protocol
 * [Logging](doc/logging.md) - The multi-backend logger and its configuration

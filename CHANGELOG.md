@@ -25,8 +25,8 @@ All notable changes to libgui are documented here. Versions follow
   console's own controls in handheld mode), `INPUT_HW_SWITCH_JOYCON_L` and `INPUT_HW_SWITCH_JOYCON_R` (a single Joy-Con,
   held sideways: its buttons are named by where they are then, right is A, bottom B, top X and left Y, SL and SR are L
   and R, and the stick is turned with it, and also reported as direction buttons in that profile only). Each profile
-  reports its controller's battery in the new `hw_battery_level` and `hw_charging` fields of `InputPadData`. `INPUT_HW_MAX` is now 10. Touch stays out of the profiles and synthesizes A
-  like the Wii U GamePad's does.
+  reports its controller's battery in the new `hw_battery_level` and `hw_charging` fields of `InputPadData`. `INPUT_HW_MAX` is now 10. Touch stays out of the profiles and is reported
+  as a touch point (see **Touch** below).
 * `NxFileSystemDriver`: SD (`sdmc:/`), up to three USB drives through libusbhsfs (optional, `NX_USB_STORAGE`), and SMB.
   `invalidateStorageDevice()` releases a USB slot (libusbhsfs has no per-device remount), so a drive that is pulled or
   fails to open drops out of the device list at once, and the next poll takes it back if it is still mounted.
@@ -37,7 +37,32 @@ All notable changes to libgui are documented here. Versions follow
 * Runs on hardware. The emulator ports (Snes9x GX, FCE Ultra GX, Visual Boy Advance GX) build for Switch on this driver
   set. The CI workflow builds the Switch demo with the other three platforms and publishes its `.nro` with them.
 
+**Touch: taps, drags and flings, recognized once for every platform** (`drivers`, `libgui`)
+* A touch driver now reports the primary finger as a `TouchPoint` (position in design-canvas pixels and a phase) in
+  `InputPadData::touch`, with `touchHw` naming the screen's hardware profile, instead of faking a pointer and an A
+  button. `InputTouch.h` has `TouchMapToCanvas()` (the one place a panel is scaled onto the canvas) and
+  `TouchTracker`, which follows the first finger and ignores the others until all are up. The Wii U GamePad and the
+  Switch touch screen use them.
+* `TouchRecognizer` (`TouchGesture.h`, no platform code, tested on a PC) tells a tap from a drag and gives the
+  `InputController` a `touch()` gesture: edges, position, deltas, release velocity. `claimDrag()` lets one widget own
+  a drag, `swallowTap()` marks a touch as already used, and `touchTuning()` holds the thresholds.
+* The legacy pointer follows the gesture, so existing widgets need no change: the pointer shows while the finger is
+  down and undecided, a tap presses A when the finger lifts (never on touch-down), and a drag hides the pointer.
+  `GuiButton` clears a touch hover when the pointer goes, and no longer rumbles for a touch hover.
+* `GuiScrollTouch` and `GuiScroll.h`: touch scrolling for a list of rows with a scrollbar. Drag to scroll by rows, fling
+  to coast, put a finger down to stop (and not click), and hold the scrollbar's thumb from touch-down.
+* `Haptic::Tap` and `InputDriver::pulse(channel, kind, sourceHw)`: a light pulse for a tap, sent only to the device
+  that was touched. `Haptic::Hover` is the existing tick; `GuiButton` and `GuiElement::pulseTap()` give the tap pulse.
+  Dragging gives none.
+* `test/` gains `touch_test` and `scroll_test`.
+
 ### Changed
+
+**Touch no longer synthesizes an A button press on touch-down**
+* A touch used to raise A (and, on Wii U, the GamePad's A in its hardware profile) when the finger went down, so it
+  clicked before it was known whether it was a tap or a swipe, and a game could be driven by it. A tap now clicks when
+  the finger lifts, and touch is never in a hardware profile. An application that read the A button to detect a touch
+  should read `controller->touch()` instead (`tapped`, `began`).
 
 **The documentation covers the Switch**
 * The README (features, supported platforms, the driver table, application lifecycle, repository layout, credits), the
