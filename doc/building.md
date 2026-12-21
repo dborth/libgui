@@ -102,6 +102,34 @@ repository carries a script that builds the static library from source and insta
 bash .github/scripts/build-mxml-switch.sh
 ```
 
+### Linux (SteamOS and desktop)
+
+The Linux build needs no devkitPro and none of the libraries in section 2: only a host C++ compiler, make, `pkg-config`,
+`glslangValidator` (which compiles the shaders in `source/drivers/sdl/shaders` to SPIR-V), `msgfmt`, and the development
+files of SDL3 (**3.2 or newer**, for SDL_GPU), FreeType, libpng, zlib and Tremor (`libvorbisidec`) with libogg. On Ubuntu
+and Debian:
+
+```sh
+sudo apt install build-essential pkg-config glslang-tools gettext libfreetype-dev libpng-dev zlib1g-dev \
+                 libvorbisidec-dev libogg-dev
+```
+
+SDL3 is in the package repositories of recent distributions (`libsdl3-dev`). Where it is not, build it from source:
+
+```sh
+git clone --depth 1 --branch release-3.2.x https://github.com/libsdl-org/SDL.git
+cmake -S SDL -B SDL/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+cmake --build SDL/build && sudo cmake --install SDL/build
+```
+
+Network shares are not built into the Linux build: mount the share with your desktop or `/etc/fstab` and it is an
+ordinary folder.
+
+Run the demo with `./libgui-linux-demo`. It starts borderless fullscreen; set `LIBGUI_WINDOWED=1` for a 1280x720
+window, and press F11 to switch between the two. The keyboard keys are: arrows (D-pad), Return or Space (A), Escape or
+Backspace (B), X, Y, Q and E (L and R), Z and C (ZL and ZR), Tab (+). The mouse points, left click is A and right click is B.
+To run it from Game Mode on a SteamOS device, add it to Steam as a non-Steam game.
+
 ## 2. Build the libraries that come from source
 
 `libsmb2`, `libmocha` and `libdvm` are built from the `dborth` forks and
@@ -175,11 +203,12 @@ make -f Makefile.wii -j3      # Wii
 make -f Makefile.gc -j3       # GameCube
 make -f Makefile.wiiu -j3     # Wii U
 make -f Makefile.switch -j3   # Switch
+make -f Makefile.linux -j3    # Linux (the libgui demo so far) -> libgui-linux-demo
 ```
 
-Running plain `make` builds all four platforms, so it needs every dependency
-above to be installed. Each platform also has a matching clean target
-(`make wii-clean`, `gc-clean`, `wiiu-clean`, `switch-clean`, or `clean` for all).
+Running plain `make` builds all four consoles, so it needs every dependency
+above to be installed; the Linux build is separate (`make linux`). Each platform also has a matching clean target
+(`make wii-clean`, `gc-clean`, `wiiu-clean`, `switch-clean`, `linux-clean`, or `clean` for all).
 
 | Project | Wii | GameCube | Wii U | Switch |
 |---|---|---|---|---|

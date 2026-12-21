@@ -26,6 +26,10 @@ jobs:
           # (official devkitPro repos + keyring preconfigured) for Switch.
           - image: Switch
             container: devkitpro/devkita64:latest
+          # The Linux build (SteamOS and desktop) needs no console toolchain, only a host compiler
+          # and SDL3. Ubuntu 24.04 has no SDL3 package, so SDL3 is built from source below.
+          - image: Linux
+            container: ubuntu:24.04
     container: ${{ matrix.container }}
 
     steps:
@@ -63,6 +67,19 @@ jobs:
     - name: Install Ninja build tool
       run: apt-get update && apt-get install -y ninja-build gettext git
 
+    - name: Install Linux dependencies
+      if: ${{ matrix.image == 'Linux' }}
+      run: |
+        apt-get install -y build-essential cmake pkg-config glslang-tools \
+          libfreetype-dev libpng-dev zlib1g-dev libvorbisidec-dev libogg-dev \
+          libasound2-dev libpulse-dev libdrm-dev libgbm-dev libudev-dev libvulkan-dev \
+          libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev \
+          libxkbcommon-dev libwayland-dev libdecor-0-dev
+        git clone --depth 1 --branch release-3.2.x https://github.com/libsdl-org/SDL.git /tmp/SDL
+        cmake -S /tmp/SDL -B /tmp/SDL/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+        cmake --build /tmp/SDL/build
+        cmake --install /tmp/SDL/build
+
     - name: Build and install libmocha
       if: ${{ matrix.image == 'WiiU' }}
       run: |
@@ -86,6 +103,7 @@ jobs:
         make BUILD_TYPE=ISC install
 
     - name: Build and install libsmb2
+      if: ${{ matrix.image != 'Linux' }}
       run: |
         git clone --depth 1 https://github.com/dborth/libsmb2.git /tmp/libsmb2
         cd /tmp/libsmb2
@@ -115,6 +133,10 @@ jobs:
       if: ${{ matrix.image == 'Switch' }}
       run: make -f Makefile.switch -j3
 
+    - name: Build Linux
+      if: ${{ matrix.image == 'Linux' }}
+      run: make -f Makefile.linux -j3
+
     - name: Upload binary artifact (Wii & GameCube)
       if: ${{ matrix.image == 'Wii' || matrix.image == 'GameCube' }}
       uses: actions/upload-artifact@v4
@@ -137,6 +159,13 @@ jobs:
       with:
         name: libgui-${{ matrix.image }}
         path: "*.nro"
+
+    - name: Upload binary artifact (Linux)
+      if: ${{ matrix.image == 'Linux' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: libgui-${{ matrix.image }}
+        path: libgui-linux-demo
 
   docs:
     name: Documentation

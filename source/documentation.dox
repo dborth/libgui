@@ -34,7 +34,7 @@
  * (Platform, VideoDriver, AudioDriver, InputDriver, FileSystemDriver,
  * ThreadDriver, SmbDriver), the Logger, and the Thread/Mutex/Cond wrappers.
  *
- * The concrete implementations live in the ogc, wut and nx subdirectories.
+ * The concrete implementations live in the ogc, wut, nx and sdl subdirectories.
  */
 
 /*!
@@ -84,6 +84,21 @@
  * \brief The deko3d GLSL shaders NxVideoDriver draws with (flat color,
  * texture and glyph fragment shaders and the shared vertex shader), compiled to
  * .dksh by uam at build time and linked into the program.
+ */
+
+/*!
+ * \dir source/drivers/sdl
+ * \brief Linux implementation (SDL3, SDL_GPU): SDL_GPU video, SDL audio, SDL
+ * gamepad, keyboard, mouse and touch input, POSIX threads, home folder and
+ * removable-drive storage, and the stderr and UDP logging backends. Network
+ * shares are left to the operating system.
+ */
+
+/*!
+ * \dir source/drivers/sdl/shaders
+ * \brief The GLSL shaders SdlVideoDriver draws with (flat color, texture and
+ * glyph fragment shaders and the shared vertex shader), compiled to SPIR-V by
+ * glslangValidator at build time and linked into the program.
  */
 
 /*!
@@ -180,4 +195,12 @@
  * \ingroup grp_impl
  * \brief deko3d video (with its GLSL shaders), audren audio, libnx pad and touch input,
  * libnx threads, SD and libusbhsfs storage, libsmb2 and the svc and UDP log backends.
+ */
+
+/*!
+ * \defgroup grp_sdl Linux
+ * \ingroup grp_impl
+ * \brief SDL_GPU video (with its GLSL shaders), SDL audio, SDL gamepad, keyboard,
+ * mouse and touch input, POSIX threads, home folder and removable-drive storage,
+ * and the stderr and UDP log backends.
  */

@@ -13,6 +13,8 @@
 #include "drivers/wut/WutPlatform.h"
 #elif defined(__SWITCH__)
 #include "drivers/nx/NxPlatform.h"
+#elif defined(__linux__)
+#include "drivers/sdl/SdlPlatform.h"
 #elif defined(HW_DOL)
 #include "drivers/ogc/gamecube/GameCubePlatform.h"
 #else
@@ -31,6 +33,8 @@ struct SSettings Settings;
 static WutPlatform platformInstance;
 #elif defined(__SWITCH__)
 static NxPlatform platformInstance;
+#elif defined(__linux__)
+static SdlPlatform platformInstance;
 #elif defined(HW_DOL)
 static GameCubePlatform platformInstance;
 #else
@@ -65,7 +69,7 @@ int main(int, char **)
 	PlatformConfig platformConfig;
 	platformConfig.canvasWidth = 640;
 	platformConfig.canvasHeight = 480;
-#if defined(__WIIU__) || defined(__SWITCH__)
+#if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 	platformConfig.assetScaleX = 3.0f;
 	platformConfig.assetScaleY = 2.25f;
 #endif

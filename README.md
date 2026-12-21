@@ -5,8 +5,8 @@ https://github.com/dborth/libgui (Under GPL License)
 [Changelog](CHANGELOG.md) ·
 [Latest build](https://github.com/dborth/libgui/releases/tag/Pre-release)
 
-libgui is a GUI library for the **GameCube, Wii, Wii U, and Switch** created to
-help structure the design of a complicated GUI interface, and to enable
+libgui is a GUI library for the **GameCube, Wii, Wii U, Switch, and SDL3 (targeted for Linux (SteamOS))** 
+created to help structure the design of a complicated GUI interface, and to enable
 an author to create a sophisticated, feature-rich GUI. It was originally
 conceived and written after I started to design a GUI for Snes9x GX, and
 found libwiisprite and GRRLIB inadequate for the purpose.
@@ -18,7 +18,8 @@ source tree - GameCube and Wii share one driver set, while Wii U (GX2) and
 Switch (deko3d) each run on modern GPU hardware through a driver set of their
 own, but the `GuiElement`/`GuiWindow`/`GuiButton`/etc. class hierarchy your app
 is built from is identical on all four. Snes9x GX, FCE Ultra GX, and Visual
-Boy Advance GX build for all four consoles. It was designed to be flexible
+Boy Advance GX build for all four consoles. A fifth platform, SDL3 (compiled for Linux) 
+runs through its own driver set, `drivers/sdl`. It was designed to be flexible
 and is easy to modify - don't be afraid to change the way it works or 
 expand it to suit your GUI's purposes! If you do, and you think your 
 changes might benefit others, please share them so they might be added 
@@ -27,9 +28,9 @@ to the project!
 
 ### Features
 
-* **Four platforms, one codebase.** GameCube, Wii, Wii U, and Switch builds all
+* **Five platforms, one codebase.** GameCube, Wii, Wii U, Switch, and Linux builds all
   compile from the same `source/libgui` and application code - no
-  `#ifdef`s in your GUI logic. Wii U and Switch only differ in using a
+  `#ifdef`s in your GUI logic. Wii U, Switch, and Linux only differ in using a
   higher-resolution copy of the same art.
 * **A real hardware abstraction layer.** Every platform touchpoint
   (video, audio, input, storage, threading, logging) sits behind a small
@@ -93,9 +94,10 @@ to the project!
 | Wii | devkitPPC + libogc2 | GX | AESND | WPAD (Wiimote/Nunchuk/Classic/Pro), plus Wii U GamePad support | SD, up to 3 USB, DVD, SMB |
 | Wii U | devkitPPC + wut + libwhb | GX2 | AX (sndcore2) | VPAD (GamePad), KPAD/WPAD (Wiimote/Nunchuk/Classic/Pro) | SD, up to 3 USB (FAT/exFAT/NTFS), SMB |
 | Switch | devkitA64 + libnx + deko3d | deko3d | audren | Pro Controller, Joy-Con (pair, handheld, or a single one held sideways), touch screen | SD, up to 3 USB (FAT/exFAT, plus NTFS/ext with the GPL libusbhsfs), SMB |
+| Linux (SteamOS, desktop) | gcc/clang + SDL3 (3.2 or newer) | SDL_GPU (Vulkan) | SDL3 audio | Any SDL gamepad, keyboard, mouse, touch screen | Home folder, up to 3 removable drives (anything the system mounts under `/run/media` or `/media`) |
 
-Wii U and Switch render a separate, higher-resolution asset set (`data/images_hd`, selected in `Makefile.wiiu` and
-`Makefile.switch`). `libgui/` layout code still works in the one shared configurable coordinate space (eg: 640x480).
+Wii U, Switch, and Linux render a separate, higher-resolution asset set (`data/images_hd`, selected in `Makefile.wiiu`,
+`Makefile.switch` and `Makefile.linux`). `libgui/` layout code still works in the one shared configurable coordinate space (eg: 640x480).
 
 
 ### Architecture
@@ -140,9 +142,9 @@ struct PlatformConfig {
 };
 ```
 
-There are four concrete `Platform` implementations - `GameCubePlatform`
+There are five concrete `Platform` implementations - `GameCubePlatform`
 and `WiiPlatform` (sharing GameCube/Wii's driver set), `WutPlatform`
-(Wii U), and `NxPlatform` (Switch) - selected once at startup based on the
+(Wii U), `NxPlatform` (Switch), and `SdlPlatform` (Linux) - selected once at startup based on the
 build:
 
 ```cpp
@@ -150,6 +152,8 @@ build:
 static WutPlatform platformInstance;
 #elif defined(__SWITCH__)
 static NxPlatform platformInstance;
+#elif defined(__linux__)
+static SdlPlatform platformInstance;
 #elif defined(HW_DOL)
 static GameCubePlatform platformInstance;
 #else
@@ -172,6 +176,15 @@ on - talks only to the interfaces below.
 | `InputDriver` | Polls hardware and produces a per-channel `InputPadData` snapshot each frame, consumed by a persistent `InputController` per channel (which also turns touch into taps and drags); controls rumble, haptic taps and Wiimote orientation | `OgcInputDriver` - PAD (GameCube); the Wii's `WiiInputDriver` derives from it and adds WPAD (Wiimote, Nunchuk, Classic, Wii U Pro Controller), plus Wii U GamePad via the vendored `libwiidrc` | `WutInputDriver` - VPAD (GamePad stick/buttons/touch) and KPAD/WPAD for up to 4 Wiimotes/Nunchuks/Classic/Pro Controllers | `NxInputDriver` - libnx pad for up to four players (Pro Controller, Joy-Con pair, handheld controls, or a single Joy-Con held sideways) and the touch screen on channel 0 |
 | `FileSystemDriver` | Storage device enumeration, mount/poll, hot-plug detection, and the network-share driver (`StorageDevice`, `MountResult`, `SmbDriver`) | `WiiFileSystemDriver` / `GameCubeFileSystemDriver`, with `OgcSmbDriver` | `WutFileSystemDriver`, with `WutSmbDriver` | `NxFileSystemDriver` (SD, plus USB through libusbhsfs), with `NxSmbDriver` |
 | `ThreadDriver` | Raw thread/mutex/condition-variable primitives | `OgcThreadDriver` - libogc's LWP | `WutThreadDriver` - coreinit's `OSThread`/`OSMutex`/`OSCondition` | `NxThreadDriver` - libnx's `Thread`/`Mutex`/`CondVar` |
+
+On Linux (`drivers/sdl`) every interface is built on SDL3. `SdlVideoDriver` uses SDL_GPU, which runs on
+Vulkan, with four GLSL shaders compiled to SPIR-V at build time; a frame is recorded on the CPU and sent to the GPU
+in one go, since SDL_GPU does not allow copies inside a render pass. The window is borderless fullscreen at the
+desktop's resolution (Game Mode's own on SteamOS), or a 1280x720 window with `LIBGUI_WINDOWED=1` set; F11 switches.
+`SdlAudioDriver` is a software mixer on SDL's audio callback. `SdlInputDriver` reads up to four gamepads in SDL's
+standard layout (south is A), plus the keyboard, mouse and touch screen on channel 0. `SdlFileSystemDriver` reports
+the home folder and the removable drives the system has mounted; network shares are the operating system's job there
+(mount them in the desktop or with fstab), so `SdlSmbDriver` never connects. `SdlThreadDriver` is POSIX threads.
 
 The `Logger` (see [Logging](doc/logging.md)) is owned by `Platform` alongside
 these drivers and fans each log line out to a set of `LoggingDriver`
@@ -217,7 +230,7 @@ shows the intended order:
 PlatformConfig config;
 config.canvasWidth = 640;
 config.canvasHeight = 480;
-#if defined(__WIIU__) || defined(__SWITCH__)
+#if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 config.assetScaleX = 3.0f; // data/images_hd in the demo is authored at 3x/2.25x the 640x480 canvas (ie: 1920x1080)
 config.assetScaleY = 2.25f;
 #endif
@@ -233,9 +246,9 @@ platform->requestExit();
 
 ```text
 libgui/
-├── Makefile[.wii|.gc|.wiiu|.switch]   # per-platform build, dispatched by the top-level Makefile
+├── Makefile[.wii|.gc|.wiiu|.switch|.linux]   # per-platform build, dispatched by the top-level Makefile
 ├── doc/                       # topic guides (also included in the doxygen docs)
-├── data/                      # images (GameCube/Wii), images_hd (Wii U/Switch), fonts, sounds, lang - bin2o'd into every build
+├── data/                      # images (GameCube/Wii), images_hd (Wii U/Switch/Linux), fonts, sounds, lang - bin2o'd into every build
 ├── meta/                      # Wii U .wuhb icon/splash assets, Switch .nro icon
 └── source/
     ├── demo.cpp / demo.h      # entry point / app template
@@ -265,6 +278,9 @@ libgui/
     │   └── nx/                 # Switch implementation (deko3d video, audren audio, pad/touch input,
     │       │                   #   threads, SD/libusbhsfs storage, SMB, svc/UDP logging backends)
     │       └── shaders/        # the deko3d GLSL shaders, compiled by uam at build time
+    │   └── sdl/                # Linux implementation (SDL_GPU video, SDL audio, gamepad/keyboard/mouse/touch
+    │       │                   #   input, POSIX threads and storage, stderr/UDP logging backends)
+    │       └── shaders/        # the GLSL shaders, compiled to SPIR-V by glslangValidator at build time
     │
     ├── libgui/                 # ---- Platform-agnostic core UI library ----
     │   ├── Gui.h                       # umbrella header; alignment/state/scroll enums
@@ -311,7 +327,8 @@ Topic guides, each readable here on GitHub and included in the
 libgui, Snes9x GX, FCE Ultra GX, Visual Boy Advance GX, and DOSBox Wii share one toolchain
 and one set of dependencies, so there is a single build guide for all of them:
 **[Building](doc/building.md)**. It covers installing devkitPro and `libogc2`
-(GameCube/Wii), `wut` (Wii U) or libnx (Switch), and building `libsmb2` (all platforms),
+(GameCube/Wii), `wut` (Wii U) or libnx (Switch), or the SDL3 development files (Linux), and building `libsmb2`
+(the consoles),
 `libmocha` and `libdvm` (Wii U) from the `dborth` forks, and libusbhsfs (Switch, optional, from upstream).
 
 Once the dependencies are installed, from the repository root:
@@ -321,13 +338,14 @@ make -f Makefile.wii    # Wii  -> libgui-wii-demo.dol
 make -f Makefile.gc     # GameCube -> libgui-gc-demo.dol
 make -f Makefile.wiiu   # Wii U -> .rpx / .wuhb
 make -f Makefile.switch # Switch -> libgui-switch-demo.nro
-make                    # builds all four
+make -f Makefile.linux  # Linux -> libgui-linux-demo (needs only SDL3 and a host compiler, no devkitPro)
+make                    # builds the four consoles
 ```
 
 Each Makefile builds the same `source`, `source/drivers`,
 `source/libgui` and `source/widgets` trees, adding only the directories for its platform:
 `drivers/ogc` plus `drivers/ogc/wii` or `drivers/ogc/gamecube` for Wii and
-GameCube, `drivers/wut` plus `drivers/wut/shaders` for Wii U, and `drivers/nx` for Switch.
+GameCube, `drivers/wut` plus `drivers/wut/shaders` for Wii U, `drivers/nx` for Switch, and `drivers/sdl` for Linux.
 
 To enable logging, add `-DLOGGING_ENABLED=1` to the build's compiler flags
 (see [Logging](doc/logging.md)).
@@ -363,7 +381,7 @@ and published at https://dborth.github.io/libgui/
 
 This covers both the core GUI classes (`source/libgui`) and the platform
 driver layer (`source/drivers`), including the GameCube/Wii (`ogc`), Wii U
-(`wut`), and Switch (`nx`) driver implementations.
+(`wut`), Switch (`nx`), and Linux (`sdl`) driver implementations.
 
 
 ### Credits

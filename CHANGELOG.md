@@ -37,6 +37,31 @@ All notable changes to libgui are documented here. Versions follow
 * Runs on hardware. The emulator ports (Snes9x GX, FCE Ultra GX, Visual Boy Advance GX) build for Switch on this driver
   set. The CI workflow builds the Switch demo with the other three platforms and publishes its `.nro` with them.
 
+**Linux: the libgui demo builds for SteamOS and desktop Linux** (`drivers/sdl`, `Makefile.linux`)
+* `SdlPlatform`: SDL3 owns the event queue, emptied once per frame by `getSystemEvent()` (and by the input driver's
+  `update()`). Closing the window, Ctrl-C and SIGTERM (how Steam stops a game) become `ShutdownRequested`; a minimized or
+  hidden window is `Status::Paused`.
+* `SdlVideoDriver`: SDL_GPU on Vulkan. Borderless fullscreen at the desktop's resolution (the screen's own under Game
+  Mode), or a 1280x720 window with `LIBGUI_WINDOWED=1`; F11 switches. `data/images_hd` and `assetScaleX/Y` 3.0/2.25 are
+  used, as on Wii U and Switch. Four GLSL shaders (`drivers/sdl/shaders`) are compiled to SPIR-V by `glslangValidator`
+  at build time and linked in. A frame is recorded on the CPU (SDL_GPU forbids copies inside a render pass) and sent in
+  one go; textures and meshes can be made and freed from any thread, and one freed while a frame is being recorded is
+  held back until that frame has been sent.
+* `SdlAudioDriver`: a software mixer on SDL's audio callback. 16 one-shot voices (the big-endian PCM assets are
+  byte-swapped as they are copied in) and the OGG stream, converted to the 48 kHz stereo output by an SDL audio stream.
+  With no audio device the driver is inert instead of failing.
+* `SdlInputDriver`: up to four SDL gamepads, reported as the new `INPUT_HW_GAMEPAD` profile (south is A), and the keyboard
+  and mouse as the new `INPUT_HW_KEYBOARD` profile on channel 0. The mouse is a pointer from its first movement until
+  the next gamepad or key press. The touch screen is read as a `TouchPoint` on channel 0 (SDL's own touch-to-mouse
+  conversion is turned off). Rumble goes through `SDL_RumbleGamepad()` with the same tick, tap and cap timing as the
+  other drivers.
+* `SdlFileSystemDriver`: the home folder is the SD slot, and removable drives are whatever the system has mounted under
+  `/run/media` or `/media`, up to three, in attach order, polled for hot-plug. `SdlSmbDriver` never connects: network
+  shares are the operating system's job on Linux, and the network share screen says so.
+* `SdlThreadDriver`: POSIX threads. Priorities are advisory and stacks are never smaller than 256 KB.
+  `suspend()`/`resume()` use a signal.
+* `Time.h` reads `CLOCK_MONOTONIC` on Linux. The CI matrix gains a Linux build, with SDL3 built from source.
+
 **Touch: taps, drags and flings, recognized once for every platform** (`drivers`, `libgui`)
 * A touch driver now reports the primary finger as a `TouchPoint` (position in design-canvas pixels and a phase) in
   `InputPadData::touch`, with `touchHw` naming the screen's hardware profile, instead of faking a pointer and an A
@@ -103,6 +128,13 @@ All notable changes to libgui are documented here. Versions follow
 **Wii U: rotated images keep their own texture coordinates**
 * `Texture2DShader`: rotated quads carry their own texture coordinates (a separate buffer), and up to 256 rotated draws
   fit in a frame (was 64).
+
+**Linux support: changes to shared code**
+* `StorageDevice::prefix` is 256 bytes instead of 32, since on Linux it holds a mount point's full path
+  (eg. `/run/media/deck/<uuid>/`). The other drivers are unaffected.
+* `GuiTextRenderer` initializes FreeType with `FT_Init_FreeType()` when built with `-DLIBGUI_SYSTEM_FREETYPE` (as
+  `Makefile.linux` does), since a system FreeType does not export the module classes the console builds register
+  directly.
 
 **Touch no longer synthesizes an A button press on touch-down**
 * A touch used to raise A (and, on Wii U, the GamePad's A in its hardware profile) when the finger went down, so it

@@ -22,3 +22,5 @@ build/
 /test/ui_test
 /test/popover_test
 /test/controller_test
+/build_linux/
+/libgui-linux-demo
