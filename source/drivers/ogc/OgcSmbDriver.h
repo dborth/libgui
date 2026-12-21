@@ -39,13 +39,17 @@ class OgcSmbDriver : public SmbDriver
 
 		bool isNetworkUp() const override;
 
-		//! Ensures the network is up via the platform's network helper (WiiNetwork or GameCubeNetwork).
+		//! Ensures the network is up via WiiNetwork/GameCubeNetwork::ensureUp().
 		//! Blocking. Returns false (with getLastError() set) if it couldn't be
 		//! brought up.
 		bool ensureNetworkUp() override;
+
+		void setCancelCheck(SmbCancelCheck check) override { cancelCheck = check; }
+		bool supportsCancel() const override { return true; }
 
 	private:
 		static smb2_context * ctx;
 		SmbShareInfo current = {};
 		bool devoptabAdded = false;
+		SmbCancelCheck cancelCheck = nullptr;
 };

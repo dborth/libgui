@@ -16,12 +16,6 @@
 
 #define NX_SD_PREFIX "sdmc:/"
 
-static void CopyString(char * dst, size_t dstSize, const char * src)
-{
-	strncpy(dst, src, dstSize - 1);
-	dst[dstSize - 1] = '\0';
-}
-
 void NxFileSystemDriver::init()
 {
 	memset(devices, 0, sizeof(devices));

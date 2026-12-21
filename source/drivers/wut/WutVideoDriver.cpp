@@ -479,6 +479,8 @@ void WutVideoDriver::replayDrawQueue() const
 		if(bound != BoundShader::Texture)
 		{
 			textureShader->setShaders();
+			// Uniform registers aren't guaranteed to hold their value across a
+			// shader switch (see Texture2DShader::clearBlur()).
 			textureShader->clearBlur();
 			bound = BoundShader::Texture;
 			meshBound = false;
@@ -648,7 +650,7 @@ void WutImageRenderer::loadTextureData(void * texture, const uint8_t * rgba, int
 
 bool WutImageRenderer::canReuseTexture(int allocWidth, int allocHeight, int width, int height) const
 {
-	return width == allocWidth && height == allocHeight;
+	return width == allocWidth && height == allocHeight; // Only an exact-size match is reusable
 }
 
 void WutImageRenderer::destroyTexture(void * texture)

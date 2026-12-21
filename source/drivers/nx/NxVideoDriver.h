@@ -5,6 +5,7 @@
  ***************************************************************************/
 #pragma once
 #include "NxSwitch.h"
+// No libnx here: the emulator core's own u8..u64 typedefs clash with libnx's, and NxEmulatorVideo includes this
 #include <deko3d.hpp>
 #include "../VideoDriver.h"
 #include "../Mutex.h"

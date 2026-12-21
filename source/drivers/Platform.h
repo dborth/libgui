@@ -25,7 +25,10 @@ class Logger;
 //!\ingroup grp_pal
 enum class Status
 {
+	//! Have the foreground: drawing, prompting and saving are all fine.
 	Running,
+	//! Wii U: the OS has taken (or is taking) the foreground away, eg. for
+	//! the HOME menu. Nothing may be drawn or prompted. May go back to Running.
 	Paused,
 	Exiting
 };

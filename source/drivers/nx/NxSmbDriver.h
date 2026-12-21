@@ -35,13 +35,18 @@ class NxSmbDriver : public SmbDriver
 		bool isNetworkUp() const override;
 
 		//! Brings the console's internet connection up if it isn't already, through a
-		//! nifm network request. Blocking, bounded to ~15 s. Returns false (with
-		//! getLastError() set) if the services are unavailable or no connection came up.
+		//! nifm network request (polled). Blocks, but gives up after a fixed time or
+		//! when the cancel check fires. Returns false (with getLastError() set) if the
+		//! services are unavailable or no connection came up.
 		bool ensureNetworkUp() override;
+
+		void setCancelCheck(SmbCancelCheck check) override { cancelCheck = check; }
+		bool supportsCancel() const override { return true; }
 
 	private:
 		static smb2_context * ctx;
 		SmbShareInfo current = {};
 		bool devoptabAdded = false;
 		bool networkHeld = false; //!< true while this driver holds a NxNetwork reference
+		SmbCancelCheck cancelCheck = nullptr;
 };
