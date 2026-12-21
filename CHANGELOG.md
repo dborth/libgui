@@ -56,7 +56,53 @@ All notable changes to libgui are documented here. Versions follow
   Dragging gives none.
 * `test/` gains `touch_test` and `scroll_test`.
 
+**Network share connects are bounded and can be cancelled** (`SmbDriver`, `OgcSmbDriver`, `WutSmbDriver`, `NxSmbDriver`)
+* `SmbConnectResult` gains `TimedOut` (the server never answered) and `Cancelled`. The share connect is asynchronous and
+  polled in 100 ms slices, and gives up after 15 seconds; bringing the network up is bounded too (10 s on Wii, 15 s on
+  Wii U, where `ACConnectAsync()` replaces the blocking `ACConnect()`, and on Switch). Once connected each request has a
+  30 second timeout, and `disconnect()` allows 2 seconds per exchange so a vanished server cannot stall app exit.
+* `SmbDriver::setCancelCheck()` installs a `bool (*)(void)` that a blocking `ensureNetworkUp()`/`connect()` polls about
+  ten times a second; returning true aborts with `Cancelled`. `supportsCancel()` tells a UI whether to offer a Cancel
+  button. GameCube's DHCP wait cannot be interrupted, so there the cancel applies once the network is up.
+
+**The analog stick can drive the pointer** (`InputController`)
+* `SetStickPointerEnabled()` / `InputController::setStickPointer()`: in a menu the left stick moves the pointer like a
+  mouse (speed grows with the square of the deflection, up to 480 canvas pixels per second) and the D-pad still steps
+  through widgets. It takes over a pointer that is already showing from where it is, and keeps its own for 3 seconds
+  after the stick is released. Off by default.
+
+**Display-name and string helpers**
+* `safestr.h`: `FormatString()` and `CopyString()` bound a string or path and report truncation; `CopyString()` cuts on a
+  UTF-8 character boundary.
+* `FileSystemDriver::nameToDisplay()` converts a raw directory-entry name to UTF-8 for display. On Wii U,
+  `WutFileSystemDriver` decodes the CP932 (Shift-JIS) names the FSA returns for Japanese software
+  (`WutFilename.h`, `WutNameToUtf8()`).
+
+**`GuiGlyph` PlayStation symbols**
+* `GLYPH::SYMBOL_CIRCLE`, `SYMBOL_CROSS`, `SYMBOL_SQUARE` and `SYMBOL_TRIANGLE` draw the DualShock face buttons.
+
 ### Changed
+
+**`FileSystemDriver::getPath()` returns `bool`**
+* All four overloads return false, with the buffer emptied, when the path does not fit, instead of truncating it (a cut
+  path names a different file). They are `warn_unused_result`, so a caller that ignores the result is flagged.
+
+**Analog stick navigation: thresholds and an accelerating repeat**
+* The stick's single 0.2 deadzone is replaced by hysteresis: a direction engages at 39% of travel and releases at 20%,
+  and once held the other axis must lead by 25% to take over. A fresh push fires immediately.
+* Repeat speeds up while a direction is held. D-pad and buttons: 0.2 s initial delay (was 0.3 s), then 0.08 s per step
+  falling to 0.012 s over one second (was a constant 0.05 s). Stick: 0.3 s, then 0.12 s falling to 0.04 s over 1.5 s.
+
+**Wii U USB: devices with nothing to mount are not probed again**
+* `dvmWutMountVolumeEx()` reports `DVM_WUT_MOUNTED`, `NO_DEVICE`, `UNMOUNTABLE` or `ERROR`. A readable device with no
+  recognised partition (for example a drive formatted by the Wii U) is marked unmountable and left alone until the USB
+  hardware changes; other failures keep the quick retries followed by a slow backoff.
+* `ScanUsbHardwareSignature()` returns whether the scan worked, and a failed scan no longer reads as every drive being
+  unplugged. Slot state is guarded by a mutex, and the mount and the volume-label lookup run without holding it. A
+  volume's label is read once per mount.
+**Wii U: rotated images keep their own texture coordinates**
+* `Texture2DShader`: rotated quads carry their own texture coordinates (a separate buffer), and up to 256 rotated draws
+  fit in a frame (was 64).
 
 **Touch no longer synthesizes an A button press on touch-down**
 * A touch used to raise A (and, on Wii U, the GamePad's A in its hardware profile) when the finger went down, so it

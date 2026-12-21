@@ -9,9 +9,28 @@ or right Joy-Con) so a controller made of several parts - for example a Wiimote
 with a Nunchuk - reports each part separately before they are merged. It also
 carries the pointer position and angle, whether the pointer is valid, whether
 it came from touch, and the raw touch point. A persistent `InputController` per channel turns
-that into what widgets consume: analog deadzone, directional repeat and scroll
-delay timing, and Wiimote orientation, so none of that logic is duplicated per
-platform.
+that into what widgets consume: analog stick to direction conversion,
+accelerating directional repeat, the optional stick pointer, and Wiimote orientation,
+so none of that logic is duplicated per platform.
+
+* **Stick as direction.** The left stick steps through widgets like the D-pad. A
+  direction engages when the stick passes 39% of its travel and releases below 20%, and once
+  one is held the other axis must lead by 25% to take over, so a wobbling stick does not flip
+  between directions. A fresh push fires at once, like a D-pad press.
+* **Repeat.** A held direction repeats after an initial delay and then speeds up the
+  longer it is held. The D-pad and buttons wait 0.2 s, then repeat every 0.08 s, falling to
+  0.012 s after one second of holding. The stick uses a gentler curve, since it is harder to
+  release precisely: 0.3 s, then 0.12 s falling to 0.04 s over 1.5 seconds. `InputController::up()`,
+  `down()`, `left()` and `right()` return true on the press and on each repeat.
+* **Stick as pointer.** `SetStickPointerEnabled(true)` (or `InputController::setStickPointer()`
+  for one channel) makes the left stick move the pointer like a mouse instead of stepping
+  through widgets; the D-pad still steps. Speed grows with the square of the
+  deflection past a 15% deadzone, up to 480 canvas pixels per second. A pointer
+  that something else is already showing (IR, touch) is taken over from where it
+  is, and handed back when the stick is released; otherwise the stick's pointer
+  stays for 3 seconds and then goes away so the D-pad selection shows. It is off by
+  default: a game reads the same pad state and must not see a stick-driven cursor, so
+  an application turns it on for its menus and off for the game.
 
 * **Pointer smoothing.** The Wii U driver filters the Wiimote IR pointer with
   a One Euro Filter (`OneEuroFilter.h`), which smooths heavily while the

@@ -58,7 +58,8 @@ to the project!
   [Storage](doc/storage.md).
 * **Network shares (SMB)** through libsmb2 on all four consoles,
   mounted as an ordinary `smb:/` device so the rest of the app reads and
-  writes it with plain POSIX calls. See [Network shares](doc/network-shares.md).
+  writes it with plain POSIX calls. Connecting is bounded in time and can be
+  cancelled by the caller. See [Network shares](doc/network-shares.md).
 * **Threading primitives** (`Thread`, `Mutex`, `Cond`) with a
   cooperative stop protocol and an app-exit safety net, so app and
   library code can run background work without touching a platform's raw
@@ -74,7 +75,9 @@ to the project!
   sideways), and touch screen all arrive as the same per-channel input
   snapshot, with adaptive IR pointer smoothing and menu rumble feedback.
   Touch is recognized once, for every platform: taps click on release, drags
-  scroll lists with flings, and a tap gives a light haptic pulse.
+  scroll lists with flings, and a tap gives a light haptic pulse. The analog
+  stick steps through widgets with an accelerating repeat, or can drive the
+  pointer like a mouse.
   See [Input](doc/input.md).
 * **A proper application lifecycle** - a single `Platform` object
   reports running/paused/exiting state and hardware events (power and
@@ -244,6 +247,7 @@ libgui/
     │   ├── Platform.h, VideoDriver.h, AudioDriver.h, InputDriver.h,
     │   │   FileSystemDriver.h, ThreadDriver.h   # the abstract interfaces
     │   ├── SmbDriver.h                          # network-share interface (owned by FileSystemDriver)
+    │   ├── safestr.h                            # bounded string/path helpers that report truncation
     │   ├── Logger.h/.cpp, LoggerFile.h/.cpp     # logging framework + the generic file backend
     │   ├── Thread.h/.cpp, Mutex.h/.cpp, Cond.h/.cpp   # RAII wrappers app/core code uses directly
     │   ├── InputController.h/.cpp   # per-channel logical controller (repeat/orientation/scroll logic, touch gestures)
@@ -255,8 +259,8 @@ libgui/
     │   │   ├── wii/            # WiiPlatform, WiiInputDriver, WiiFileSystemDriver, WiiUsbMulti, libwiidrc
     │   │   └── gamecube/       # GameCubePlatform, GameCubeFileSystemDriver
     │   ├── wut/                # Wii U implementation (video, audio, input, threads, storage, SMB,
-    │   │   │                   #   USB hot-plug probe, libdvm glue, and the OSReport/UDP/USB serial
-    │   │   │                   #   logging backends)
+    │   │   │                   #   USB hot-plug probe, libdvm glue, CP932 file-name decoding, and the
+    │   │   │                   #   OSReport/UDP/USB serial logging backends)
     │   │   └── shaders/        # the GX2 shader plumbing
     │   └── nx/                 # Switch implementation (deko3d video, audren audio, pad/touch input,
     │       │                   #   threads, SD/libusbhsfs storage, SMB, svc/UDP logging backends)

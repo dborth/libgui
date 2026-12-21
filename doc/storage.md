@@ -5,7 +5,12 @@ mount prefix such as `sd:/`, volume label, whether it is removable, whether
 it is mounted automatically at startup, whether it is always shown in a
 device list). The app enumerates devices, mounts them, and then builds paths
 with `getMountPath()` / `getPath()`; after that, all file access is ordinary
-POSIX I/O. `getValidLoadDevices()` and `getValidSaveDevices()` list which
+POSIX I/O. `getPath()` returns false, with the buffer emptied, when the path
+does not fit: a truncated path would name a different file, so the result must be
+checked (the function is marked `warn_unused_result`). `safestr.h` has the
+matching helpers, `FormatString()` and `CopyString()`, which terminate the
+destination and report truncation; `CopyString()` cuts on a UTF-8 character boundary
+and is meant for text that is only displayed. `getValidLoadDevices()` and `getValidSaveDevices()` list which
 devices make sense as a load or save location on the current platform, and
 `FindFirstMountedPath()` picks the first mounted device out of a priority
 list.
@@ -52,12 +57,17 @@ device list changed shape so the UI can refresh.
 * *GameCube* - SD Gecko slots A and B and SD2SP2 are checked each cycle with
   an EXI presence probe. The GC Loader and the DVD drive are only touched
   when the user mounts them.
-* *Wii U* - USB attach/detach is detected by scanning the USB stack; 
+* *Wii U* - USB attach/detach is detected by scanning the USB stack (a scan
+  that itself fails is ignored rather than read as "everything was unplugged");
   a mounted USB volume is verified each cycle with a real, uncached sector
   read, so a drive that was pulled is noticed even if the filesystem cache
-  could still answer from memory. A slot holding a device that won't mount
-  gets a few quick retries and is then probed on a slow backoff schedule,
-  which resets immediately when the USB stack reports a hardware change.
+  could still answer from memory. A device that is readable but has nothing
+  libdvm recognizes (no partition table, or no FAT/exFAT/NTFS partition, such as a
+  drive formatted by the Wii U itself) is marked unmountable and is not probed
+  again until the USB hardware changes. A slot whose mount fails for another reason
+  gets a few quick retries and is then probed on a slow backoff schedule. Both
+  are cleared immediately when the USB stack reports a hardware change.
+  A slot is listed only once it has mounted, and its volume label is read once per mount.
 * *Switch* - the SD card is always present and is never polled. Each cycle
   asks libusbhsfs which filesystems are mounted: a slot whose filesystem is
   still there keeps it, one whose filesystem is gone is freed, and a new
@@ -65,6 +75,13 @@ device list changed shape so the UI can refresh.
   drive, so `invalidateStorageDevice()` releases the USB slot at once (the
   device list stops showing it) and the next cycle takes the filesystem back
   if libusbhsfs still has it mounted.
+
+**File names.** `nameToDisplay()` converts a raw directory-entry name to UTF-8 for
+showing in a list; the raw name must still be used for file I/O. The default copies
+the name, cut on a character boundary if it does not fit. On Wii U the FSA returns
+CP932 (Shift-JIS) names for files written by Japanese software, so
+`WutFileSystemDriver` overrides it with `WutNameToUtf8()`: valid UTF-8 is passed
+through unchanged and anything else is decoded as CP932.
 
 `isDevicePresent()` is a cheap, cached check that never mounts anything, so
 a UI can list only devices that are actually there (devices flagged
