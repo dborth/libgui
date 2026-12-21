@@ -126,6 +126,11 @@ All notable changes to libgui are documented here. Versions follow
 * `InputDriver::haltRumble()` (and `stopAllRumble()`) stops every motor and keeps them off; the demo calls it before
   `JoinAll()`.
 
+### Fixed
+
+* Images decoded to a `maxw`/`maxh` box keep their proportions on Wii U and Switch instead of being drawn
+  a third too wide. `GuiImageData::decodeWidthForBox()` gives the `maxw` that lets one fill a box.
+
 ## [3.01] - November 18, 2026
 
 ### Changed
