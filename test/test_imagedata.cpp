@@ -56,7 +56,7 @@ class FakeVideo : public VideoDriver
 {
 	public:
 		FakeRenderer renderer;
-		void init(int, int) override {}
+		void init(int, DisplayAspect) override {}
 		void shutdown() override {}
 		void render() override {}
 		void clearScreen(const PixelColor &) override {}
@@ -73,8 +73,8 @@ class FakePlatform : public Platform
 {
 	public:
 		FakeVideo video;
-		FakePlatform() { config.canvasWidth = 640; config.canvasHeight = 480; }
-		void setAssetScale(float x, float y) { config.assetScaleX = x; config.assetScaleY = y; }
+		FakePlatform() { config.canvasHeight = 480; }
+		void setAssetScale(float scale) { config.assetScale = scale; }
 		void init(const PlatformConfig &) override {}
 		void requestExit() override {}
 		AudioDriver * getAudio() override { return nullptr; }
@@ -175,7 +175,7 @@ int main()
 	// A plain RGBA image becomes a texture with the same pixels, at the design size the asset scale gives
 	{
 		renderer().reset();
-		fake.setAssetScale(1.0f, 1.0f);
+		fake.setAssetScale(1.0f);
 		const std::vector<uint8_t> png = makePng(4, 2, PNG_COLOR_TYPE_RGBA, rgbaImage(4, 2));
 		GuiImageData img(png.data());
 		CHECK(img.getTexture() != nullptr, "no texture");
@@ -188,12 +188,12 @@ int main()
 	// With art authored at twice the canvas, the design size is half the pixels; the texture keeps them all
 	{
 		renderer().reset();
-		fake.setAssetScale(2.0f, 2.0f);
+		fake.setAssetScale(2.0f);
 		const std::vector<uint8_t> png = makePng(8, 4, PNG_COLOR_TYPE_RGBA, rgbaImage(8, 4));
 		GuiImageData img(png.data());
 		CHECK(img.getWidth() == 4 && img.getHeight() == 2, "design size %dx%d", img.getWidth(), img.getHeight());
 		CHECK(renderer().textures[0].w == 8 && renderer().textures[0].h == 4, "texture keeps all the pixels");
-		fake.setAssetScale(1.0f, 1.0f);
+		fake.setAssetScale(1.0f);
 	}
 
 	// Opaque and indexed colour types are expanded to RGBA with full alpha
@@ -233,6 +233,12 @@ int main()
 		CHECK(renderer().textures[0].w == 4 && renderer().textures[0].h == 2, "shrunk to %dx%d", renderer().textures[0].w, renderer().textures[0].h);
 		CHECK(renderer().textures[0].pixels == expectedShrink(src, 8, 4, 4, 2), "shrunk pixels differ");
 		CHECK(img.getWidth() == 4 && img.getHeight() == 2, "a size limit means the pixels are the design size: %dx%d", img.getWidth(), img.getHeight());
+
+		renderer().reset();
+		fake.setAssetScale(2.0f);
+		GuiImageData limited(png.data(), 4, 0);
+		CHECK(limited.getWidth() == 4 && limited.getHeight() == 2, "the asset scale does not apply under a size limit: %dx%d", limited.getWidth(), limited.getHeight());
+		fake.setAssetScale(1.0f);
 
 		renderer().reset();
 		GuiImageData tall(png.data(), 0, 3);
@@ -336,7 +342,7 @@ int main()
 	// loadClipped: a picture on a rounded button, centred, cropped to the box and its corners
 	{
 		renderer().reset();
-		fake.setAssetScale(1.0f, 1.0f);
+		fake.setAssetScale(1.0f);
 		const std::vector<uint8_t> red(static_cast<size_t>(20) * 20 * 4, 0);
 		std::vector<uint8_t> solid(red);
 		for(size_t i = 0; i < solid.size(); i += 4) { solid[i] = 200; solid[i + 3] = 255; }
@@ -411,7 +417,7 @@ int main()
 
 		// art authored at twice the canvas: the texture has twice the pixels, the object reports the box size
 		renderer().reset();
-		fake.setAssetScale(2.0f, 2.0f);
+		fake.setAssetScale(2.0f);
 		const std::vector<uint8_t> big(static_cast<size_t>(40) * 40 * 4, 255);
 		const std::vector<uint8_t> pngBig = makePng(40, 40, PNG_COLOR_TYPE_RGBA, big);
 		GuiImageData scaled;
@@ -419,7 +425,7 @@ int main()
 		CHECK(renderer().textures.back().w == 20 && renderer().textures.back().h == 20, "texture is %dx%d", renderer().textures.back().w, renderer().textures.back().h);
 		CHECK(scaled.getWidth() == 10 && scaled.getHeight() == 10, "design size %dx%d", scaled.getWidth(), scaled.getHeight());
 		CHECK(renderer().textures.back().pixels[(10 * 20 + 10) * 4 + 3] == 255 && renderer().textures.back().pixels[3] < 30, "the mask is applied at the larger size");
-		fake.setAssetScale(1.0f, 1.0f);
+		fake.setAssetScale(1.0f);
 
 		// loading again reuses the texture while it is big enough, and replaces it when it is not
 		renderer().reset();

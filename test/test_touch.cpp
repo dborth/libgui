@@ -39,10 +39,22 @@ int main()
 	// ---- mapping onto the canvas
 	{
 		float x, y;
-		TouchMapToCanvas(640, 360, 1280, 720, 640, 480, x, y);
-		CHECK(x == 320 && y == 240, "centre maps to centre: %g,%g", x, y);
-		TouchMapToCanvas(-5, 9999, 1280, 720, 640, 480, x, y);
+
+		// a 16:9 canvas on a 1280x720 panel: it overhangs the panel by 2 pixels on each side
+		const ViewTransform wide = ViewTransform::Fit(856, 480, 1280, 720, 16.0f / 9.0f);
+		TouchMapToCanvas(640, 360, 1280, 720, wide, x, y);
+		CHECK(x == 428 && y == 240, "centre maps to centre: %g,%g", x, y);
+		TouchMapToCanvas(-5, 9999, 1280, 720, wide, x, y);
 		CHECK(x == 0 && y == 480, "clamped to the canvas: %g,%g", x, y);
+
+		// a 4:3 canvas on the same panel: 160 pixel bars at the sides
+		const ViewTransform narrow = ViewTransform::Fit(640, 480, 1280, 720, 16.0f / 9.0f);
+		TouchMapToCanvas(640, 360, 1280, 720, narrow, x, y);
+		CHECK(x == 320 && y == 240, "centre maps to centre: %g,%g", x, y);
+		TouchMapToCanvas(160, 0, 1280, 720, narrow, x, y);
+		CHECK(x == 0 && y == 0, "the canvas starts after the bar: %g,%g", x, y);
+		TouchMapToCanvas(1270, 360, 1280, 720, narrow, x, y);
+		CHECK(x == 640 && y == 240, "a touch on a bar is clamped to the edge: %g,%g", x, y);
 	}
 
 	// ---- tracker: one primary finger
