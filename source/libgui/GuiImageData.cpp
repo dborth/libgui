@@ -12,7 +12,6 @@
 #include <memory>
 
 #include "Gui.h"
-#include "../drivers/TexturePool.h"
 
 namespace {
 	uint8_t * scratchBuffer = nullptr;
@@ -89,14 +88,6 @@ GuiImageData::GuiImageData(void * tex, int w, int h, bool takeOwnership)
 GuiImageData::~GuiImageData()
 {
 	clear();
-}
-
-void GuiImageData::setTexturePool(TexturePool * pool)
-{
-	if(pool == texturePool)
-		return;
-	clear();
-	texturePool = pool;
 }
 
 void GuiImageData::clear()
@@ -325,26 +316,18 @@ bool GuiImageData::uploadDecoded(DecodedImage && decoded)
 	bool assetScaled = decoded.assetScaled;
 
 	ImageRenderer * renderer = platform->getVideo()->getImageRenderer();
-	const bool pooled = texturePool && renderer->supportsTexturePool(texturePool->format());
 
-	// A pooled texture owns a whole slot, big enough for the largest image the pool takes,
-	// so any image that fits the pool's box reuses it
-	if(pooled && (w > texturePool->maxWidth() || h > texturePool->maxHeight()))
-		return false;
-
-	bool haveUsableTexture = texture && (!ownsTexture || (pooled ? true : renderer->canReuseTexture(capWidth, capHeight, w, h)));
+	bool haveUsableTexture = texture && (!ownsTexture || renderer->canReuseTexture(capWidth, capHeight, w, h));
 
 	void * newTexture = texture;
 	if(!haveUsableTexture)
 	{
-		newTexture = pooled ? renderer->createTextureInPool(*texturePool, w, h) : renderer->createTexture(w, h);
+		newTexture = renderer->createTexture(w, h);
 		if(!newTexture)
 			return false;
 	}
 
-	// A pooled (RGB565) texture has no alpha, so there are no transparent edges to fix
-	if(!pooled)
-		BleedTransparentEdges(decoded.rgba.get(), w, h);
+	BleedTransparentEdges(decoded.rgba.get(), w, h);
 
 	platform->getVideo()->getImageRenderer()->loadTextureData(newTexture, decoded.rgba.get(), w, h);
 
@@ -354,8 +337,8 @@ bool GuiImageData::uploadDecoded(DecodedImage && decoded)
 			platform->getVideo()->getImageRenderer()->destroyTexture(texture);
 		texture = newTexture;
 		ownsTexture = true;
-		capWidth = pooled ? texturePool->maxWidth() : w;
-		capHeight = pooled ? texturePool->maxHeight() : h;
+		capWidth = w;
+		capHeight = h;
 	}
 
 	if(assetScaled)
