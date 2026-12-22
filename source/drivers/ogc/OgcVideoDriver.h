@@ -16,7 +16,7 @@ class OgcVideoDriver : public VideoDriver
 		OgcVideoDriver();
 		~OgcVideoDriver() override;
 
-		void init(int width, int height) override;
+		void init(int canvasHeight, DisplayAspect aspect) override;
 		void shutdown() override;
 		void render() override;
 		void clearScreen(const PixelColor& color) override;
@@ -86,6 +86,7 @@ class OgcGlyphRenderer : public GlyphRenderer {
 		void beginText() override;
 		void endText() override;
 		void drawQuad(void* texture, int16_t screenX, int16_t screenY, uint16_t width, uint16_t height, const PixelColor& color) override;
+		void drawQuadF(void* texture, float x, float y, float width, float height, const PixelColor& color) override;
 		void drawFeature(int16_t screenX, int16_t screenY, uint16_t width, uint16_t height, const PixelColor& color) override;
 
 		//!Changes which GX vertex format slot subsequent draws use.

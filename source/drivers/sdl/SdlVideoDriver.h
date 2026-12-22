@@ -39,8 +39,8 @@ struct SdlVertex
 
 //!SDL3 VideoDriver: SDL_GPU, which runs on Vulkan on SteamOS and every Linux desktop.
 //!
-//!The UI is drawn at whatever size the window is, with the design canvas (640x480) stretched to fill
-//!it, per axis, as on the Wii U and Switch. The window is borderless fullscreen at the desktop's
+//!The UI is drawn at whatever size the window is. The canvas is chosen from the window's shape at
+//!startup and then keeps it: a window reshaped later gets bars rather than a stretched picture. The window is borderless fullscreen at the desktop's
 //!resolution (under Steam's Game Mode that is the screen's) unless the environment variable
 //!LIBGUI_WINDOWED is set, which gives a 1280x720 window. F11 switches between the two.
 //!
@@ -55,7 +55,7 @@ class SdlVideoDriver : public VideoDriver
 	public:
 		SdlVideoDriver();
 		~SdlVideoDriver() override;
-		void init(int width, int height) override;
+		void init(int canvasHeight, DisplayAspect aspect) override;
 		void shutdown() override;
 		void render() override;
 		void clearScreen(const PixelColor& color) override;
@@ -64,7 +64,6 @@ class SdlVideoDriver : public VideoDriver
 		uint32_t getFrameTimer() override;
 		int getRefreshRate() const override { return refreshRate; }
 		float getDeltaTime() const override { return 1.0f / (float)refreshRate; }
-		float getUIScale() const override { return uiScale; }
 		ImageRenderer* getImageRenderer() override { return imageRenderer; }
 		GlyphRenderer* getGlyphRenderer() override { return glyphRenderer; }
 
@@ -136,7 +135,6 @@ class SdlVideoDriver : public VideoDriver
 		int screenWidth = 0;
 		int screenHeight = 0;
 		int refreshRate = 60;
-		float uiScale = 1.0f;
 		PixelColor clearColor = { 0, 0, 0, 255 };
 		uint64_t startTick = 0;
 		bool subsystemOpen = false;

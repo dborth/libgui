@@ -16,7 +16,7 @@ void GameCubePlatform::init(const PlatformConfig& config)
 	this->threadDriver->init();
 
 	this->videoDriver = new OgcVideoDriver();
-	this->videoDriver->init(config.canvasWidth, config.canvasHeight);
+	this->videoDriver->init(config.canvasHeight, config.displayAspect);
 
 	this->audioDriver = new OgcAudioDriver();
 	this->audioDriver->init();

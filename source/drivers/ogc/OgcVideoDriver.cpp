@@ -26,7 +26,7 @@ OgcVideoDriver::~OgcVideoDriver()
 	delete glyphRenderer;
 }
 
-void OgcVideoDriver::init(int width, int height)
+void OgcVideoDriver::init(int canvasHeight, DisplayAspect aspect)
 {
 	VIDEO_Init();
 
@@ -76,8 +76,17 @@ void OgcVideoDriver::init(int width, int height)
 	if (vmode->viTVMode & VI_NON_INTERLACE)
 		VIDEO_WaitVSync ();
 
-	screenWidth = width;
-	screenHeight = height;
+	// The shape of the TV. The Wii has a setting for it; a GameCube has to be told
+	float detected = 4.0f / 3.0f;
+	#ifdef HW_RVL
+	if (CONF_GetAspectRatio() == CONF_ASPECT_16_9)
+		detected = 16.0f / 9.0f;
+	#endif
+	const float tvAspect = ViewTransform::AspectOf(aspect, detected);
+
+	screenWidth = ViewTransform::CanvasWidth(canvasHeight, tvAspect);
+	screenHeight = canvasHeight;
+	setView(ViewTransform::Fit(screenWidth, screenHeight, vmode->fbWidth, vmode->efbHeight, tvAspect));
 
 	// Initialize GX
 	GXColor background = { 0, 0, 0, 0xff };
@@ -175,7 +184,8 @@ void OgcVideoDriver::resetVideoMenu()
 	guOrtho(p,0,screenHeight,0,screenWidth,0,300);
 	GX_LoadProjectionMtx(p, GX_ORTHOGRAPHIC);
 
-	GX_SetViewport(0,0,vmode->fbWidth,vmode->efbHeight,0,1);
+	// The canvas's place in the frame buffer. It may overhang by a pixel at the sides
+	GX_SetViewport(view.x,view.y,view.width,view.height,0,1);
 	GX_SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
 	GX_SetAlphaUpdate(GX_TRUE);
 }

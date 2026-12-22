@@ -5,13 +5,27 @@ All notable changes to libgui are documented here. Versions follow
 
 ## [Unreleased]
 
+### Breaking
+
+**The design canvas follows the screen's shape, and its units are square** (`drivers/ViewTransform.h`)
+* `getScreenWidth()` is 856 on 16:9 (640 on 4:3, as before). Layouts built from fixed 640-wide coordinates no longer
+  fill a widescreen. Previously the 640x480 canvas was stretched to fill each output.
+* `VideoDriver::init()` takes a `DisplayAspect`; `PlatformConfig::displayAspect` sets it (needed for a 16:9 TV on
+  GameCube).
+* `PlatformConfig::canvasWidth` is gone (the width follows the screen), and `assetScaleX`/`assetScaleY` are one
+  `assetScale`, 2.25 for the HD set. A bitmap's design size is its pixel size divided by it, so HD art is sized
+  and drawn for 1080p.
+* Text is rasterized per axis: `GuiTextRenderer` takes `scaleX, scaleY` (`getTextScaleX()`/`getTextScaleY()`).
+* `TouchMapToCanvas()` takes the `ViewTransform` in place of a canvas size.
+* Art with widescreen correction drawn into it now looks narrow and needs exporting again with true proportions.
+
 ### Added
 
 **Switch: the libgui demo builds as a homebrew `.nro`** (`drivers/nx`, `Makefile.switch`)
 * `NxPlatform`: the libnx applet lifecycle (`appletMainLoop()` pumped once per frame by `getSystemEvent()`, focus
   changes become `Status::Paused`, the exit request becomes `ShutdownRequested`).
 * `NxVideoDriver`: deko3d. The UI is always rendered at 1920x1080 and the system scales it to the panel in handheld
-  mode, so docking needs no handling; `assetScaleX/Y` 3.0/2.25 and `data/images_hd` are used, as on Wii U. Four GLSL
+  mode, so docking needs no handling; `data/images_hd` is used, as on Wii U. Four GLSL
   shaders (`drivers/nx/shaders`) are compiled by `uam` at build time and linked in. Draws are recorded straight into the
   frame's command buffer from a per-frame vertex arena, two frames in flight; textures and meshes are sub-allocated from
   shared memory blocks (`NxGpuHeap`) and a texture or mesh freed while a frame may still use it is held back until that
@@ -42,7 +56,7 @@ All notable changes to libgui are documented here. Versions follow
   `update()`). Closing the window, Ctrl-C and SIGTERM (how Steam stops a game) become `ShutdownRequested`; a minimized or
   hidden window is `Status::Paused`.
 * `SdlVideoDriver`: SDL_GPU on Vulkan. Borderless fullscreen at the desktop's resolution (the screen's own under Game
-  Mode), or a 1280x720 window with `LIBGUI_WINDOWED=1`; F11 switches. `data/images_hd` and `assetScaleX/Y` 3.0/2.25 are
+  Mode), or a 1280x720 window with `LIBGUI_WINDOWED=1`; F11 switches. `data/images_hd` is
   used, as on Wii U and Switch. Four GLSL shaders (`drivers/sdl/shaders`) are compiled to SPIR-V by `glslangValidator`
   at build time and linked in. A frame is recorded on the CPU (SDL_GPU forbids copies inside a render pass) and sent in
   one go; textures and meshes can be made and freed from any thread, and one freed while a frame is being recorded is

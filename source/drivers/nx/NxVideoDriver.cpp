@@ -85,11 +85,12 @@ bool NxVideoDriver::isForeground() const
 	return platform->getStatus() == Status::Running;
 }
 
-void NxVideoDriver::init(int width, int height)
+void NxVideoDriver::init(int canvasHeight, DisplayAspect aspect)
 {
-	screenWidth = width;
-	screenHeight = height;
-	uiScale = std::max((float)kTargetWidth / width, (float)kTargetHeight / height);
+	const float screenAspect = (float)kTargetWidth / kTargetHeight;
+	screenWidth = ViewTransform::CanvasWidth(canvasHeight, ViewTransform::AspectOf(aspect, screenAspect));
+	screenHeight = canvasHeight;
+	setView(ViewTransform::Fit(screenWidth, canvasHeight, kTargetWidth, kTargetHeight, screenAspect));
 	startTick = armGetSystemTick();
 
 	device = dk::DeviceMaker{}.create();
@@ -269,7 +270,7 @@ void NxVideoDriver::prepareFrame()
 
 	dk::ImageView colorTarget{ framebuffers[imageSlot] };
 	cmdbuf.bindRenderTargets(&colorTarget);
-	cmdbuf.setViewports(0, { { 0.0f, 0.0f, (float)kTargetWidth, (float)kTargetHeight, 0.0f, 1.0f } });
+	cmdbuf.setViewports(0, { { view.x, view.y, view.width, view.height, 0.0f, 1.0f } });
 	cmdbuf.setScissors(0, { { 0, 0, (uint32_t)kTargetWidth, (uint32_t)kTargetHeight } });
 	cmdbuf.clearColor(0, DkColorMask_RGBA, clearColor.r / 255.0f, clearColor.g / 255.0f, clearColor.b / 255.0f, clearColor.a / 255.0f);
 

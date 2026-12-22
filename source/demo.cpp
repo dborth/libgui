@@ -67,17 +67,15 @@ void DefaultSettings()
 int main(int, char **)
 {
 	PlatformConfig platformConfig;
-	platformConfig.canvasWidth = 640;
-	platformConfig.canvasHeight = 480;
 #if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
-	platformConfig.assetScaleX = 3.0f;
-	platformConfig.assetScaleY = 2.25f;
+	platformConfig.assetScale = 2.25f; // data/images_hd, drawn for 1080p
 #endif
 	platform->init(platformConfig);
 
 	GuiImageData::setDecodeScratch(malloc(IMAGE_DECODE_SCRATCH_SIZE), IMAGE_DECODE_SCRATCH_SIZE);
 
-	fontSystem = new GuiTextRenderer(font_ttf, font_ttf_size, platform->getVideo()->getGlyphRenderer(), platform->getVideo()->getUIScale());
+	fontSystem = new GuiTextRenderer(font_ttf, font_ttf_size, platform->getVideo()->getGlyphRenderer(),
+		platform->getVideo()->getTextScaleX(), platform->getVideo()->getTextScaleY());
 	// English is the text in the program, so there is nothing to load. Another language: data/lang/xx.lang is compiled to
 	// xx.mo by the build, and textTranslator->loadLanguage(xx_mo, xx_mo_size) starts using it (see data/lang/README.md).
 

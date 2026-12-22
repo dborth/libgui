@@ -97,7 +97,7 @@ to the project!
 | Linux (SteamOS, desktop) | gcc/clang + SDL3 (3.2 or newer) | SDL_GPU (Vulkan) | SDL3 audio | Any SDL gamepad, keyboard, mouse, touch screen | Home folder, up to 3 removable drives (anything the system mounts under `/run/media` or `/media`) |
 
 Wii U, Switch, and Linux render a separate, higher-resolution asset set (`data/images_hd`, selected in `Makefile.wiiu`,
-`Makefile.switch` and `Makefile.linux`). `libgui/` layout code still works in the one shared configurable coordinate space (eg: 640x480).
+`Makefile.switch` and `Makefile.linux`). `libgui/` layout code works in one shared coordinate space, 480 units high and as wide as the screen asks for (see below).
 
 
 ### Architecture
@@ -129,16 +129,15 @@ public:
 extern Platform* platform; // single global instance, assigned by the app
 ```
 
-`PlatformConfig` carries the design canvas size and, on platforms with a
-higher-resolution asset set, the scale factor between that asset set and
-the design canvas:
+`PlatformConfig` carries the design canvas height, the shape of the screen if the
+system can't say, and the number of bundled art pixels per design unit. There is
+no canvas width to set: it follows the screen.
 
 ```cpp
 struct PlatformConfig {
-    int canvasWidth;
-    int canvasHeight;
-    float assetScaleX = 1.0f;
-    float assetScaleY = 1.0f;
+    int canvasHeight = 480;
+    DisplayAspect displayAspect = DisplayAspect::Auto; // Auto, Standard (4:3) or Wide (16:9)
+    float assetScale = 1.0f;
 };
 ```
 
@@ -190,9 +189,28 @@ The `Logger` (see [Logging](doc/logging.md)) is owned by `Platform` alongside
 these drivers and fans each log line out to a set of `LoggingDriver`
 backends.
 
-The UI is laid out on a fixed design canvas (640x480 in the demo) that the
-video driver maps onto the output, so widget positions and sizes are
-expressed in the same units on every platform.
+The UI is laid out on a design canvas that the video driver places on the
+output, so widget positions and sizes are expressed in the same units on every
+platform. A unit is square on screen. The canvas is 480 units high; it is 640
+wide on a 4:3 screen and 856 on a 16:9 one (other window shapes on Linux fall in
+between or get bars). Lay out from `getScreenWidth()`, or by alignment, rather
+than from a fixed width.
+
+| Output | Canvas | Pixels per unit (x, y) |
+|---|---|---|
+| Wii / GameCube 4:3 | 640x480 | 1, 1 |
+| Wii / GameCube 16:9 | 856x480 | 0.75, 1 |
+| 720p | 856x480 | 1.5, 1.5 |
+| 1080p | 856x480 | 2.25, 2.25 |
+
+On 16:9 the canvas overhangs the screen by one unit at each side. Positions and
+sizes that are multiples of 4 land on whole pixels on every output above. The
+Wii and Wii U report the screen's shape; a GameCube can't, so set
+`displayAspect` for a 16:9 TV. On Wii U the canvas takes the TV's shape, and a
+4:3 TV leaves bars at the sides of the GamePad.
+
+Text is rasterized for each axis (`getTextScaleX()`/`getTextScaleY()`), so it
+keeps its proportions where pixels are wide.
 
 
 #### Application lifecycle
@@ -228,11 +246,8 @@ shows the intended order:
 
 ```cpp
 PlatformConfig config;
-config.canvasWidth = 640;
-config.canvasHeight = 480;
 #if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
-config.assetScaleX = 3.0f; // data/images_hd in the demo is authored at 3x/2.25x the 640x480 canvas (ie: 1920x1080)
-config.assetScaleY = 2.25f;
+config.assetScale = 2.25f; // data/images_hd, drawn for 1080p
 #endif
 platform->init(config);
 // ... set up fonts, audio, the device-checking thread, run the menus ...
