@@ -395,17 +395,31 @@ int main()
 		auto blueAt = [&](int x, int y) { return c.pixels[(static_cast<size_t>(y) * 10 + x) * 4 + 2]; };
 		CHECK(redAt(0, 5) == 255 && redAt(4, 5) == 255 && blueAt(5, 5) == 255 && blueAt(9, 5) == 255 && redAt(5, 5) == 0, "the middle ten columns of the picture show: five red then five blue");
 
-		// pixels the picture leaves transparent stay transparent
+		// pixels the picture leaves transparent stay transparent, but take their visible neighbours' colour, so that
+		// filtering doesn't pull in whatever colour was stored there (white here)
 		renderer().reset();
 		std::vector<uint8_t> holes(static_cast<size_t>(4) * 4 * 4, 255);
-		holes[(1 * 4 + 1) * 4 + 3] = 0;
+		for(size_t i = 0; i < holes.size(); i += 4) { holes[i] = 200; holes[i + 1] = 100; holes[i + 2] = 50; }
+		uint8_t * stored = &holes[(1 * 4 + 1) * 4];
+		stored[0] = stored[1] = stored[2] = 255;
+		stored[3] = 0;
 		const std::vector<uint8_t> pngHoles = makePng(4, 4, PNG_COLOR_TYPE_RGBA, holes);
 		GuiImageData holey;
 		CHECK(holey.loadClipped(pngHoles.data(), 4, 4, 0.0f), "holey loadClipped failed");
 		const FakeRenderer::Texture & hl = renderer().textures.back();
 		const uint8_t * hole = &hl.pixels[(1 * 4 + 1) * 4];
-		CHECK(hole[0] == 0 && hole[1] == 0 && hole[2] == 0 && hole[3] == 0 && hl.pixels[(2 * 4 + 2) * 4 + 3] == 255,
-			"a transparent source pixel stays fully clear, colour included (%d %d %d %d)", hole[0], hole[1], hole[2], hole[3]);
+		CHECK(hole[0] == 200 && hole[1] == 100 && hole[2] == 50 && hole[3] == 0 && hl.pixels[(2 * 4 + 2) * 4 + 3] == 255,
+			"a transparent source pixel stays clear and takes its neighbours' colour (%d %d %d %d)", hole[0], hole[1], hole[2], hole[3]);
+
+		// the same on a plain decode; a pixel with no visible neighbour keeps its stored colour
+		renderer().reset();
+		std::vector<uint8_t> edge(static_cast<size_t>(3) * 4, 255); // one row: opaque, clear, clear
+		edge[0] = 10; edge[1] = 20; edge[2] = 30;
+		edge[7] = edge[11] = 0;
+		const std::vector<uint8_t> pngEdge = makePng(3, 1, PNG_COLOR_TYPE_RGBA, edge);
+		GuiImageData bled(pngEdge.data());
+		const std::vector<uint8_t> expected = { 10, 20, 30, 255, 10, 20, 30, 0, 255, 255, 255, 0 };
+		CHECK(renderer().textures.back().pixels == expected, "edge colour did not bleed one pixel out");
 
 		// inset shrinks the mask on every side
 		renderer().reset();
