@@ -21,15 +21,15 @@ present but can't be mounted, for example an unsupported format), and
 `mountResultMessage()` supplies a short string suitable for showing to the
 user.
 
-| Device | GameCube | Wii | Wii U | Switch |
-|---|---|---|---|---|
-| SD card | SD Gecko in slot A or B, SD2SP2 in serial port 2 (FAT) | SD slot (FAT) | SD slot, mounted natively by Cafe OS | SD slot, mounted as `sdmc:/` by libnx before the app starts |
-| USB storage | - | Up to 3 simultaneous drives (FAT), via IOS | Up to 3 simultaneous drives (FAT, exFAT, NTFS), via libmocha + libdvm | Up to 3 simultaneous drives (FAT, exFAT; NTFS and ext with the GPL build), via libusbhsfs |
-| GC Loader | Mounted as a FAT device | - | - | - |
-| DVD | Data DVD (ISO9660) | Data DVD (ISO9660) | - | - |
-| Network share | SMB | SMB | SMB | SMB |
+| Device | GameCube | Wii | Wii U | Switch | Linux |
+|---|---|---|---|---|---|
+| SD card | SD Gecko in slot A or B, SD2SP2 in serial port 2 (FAT) | SD slot (FAT) | SD slot, mounted natively by Cafe OS | SD slot, mounted as `sdmc:/` by libnx before the app starts | The home folder stands in for it |
+| USB storage | - | Up to 3 simultaneous drives (FAT), via IOS | Up to 3 simultaneous drives (FAT, exFAT, NTFS), via libmocha + libdvm | Up to 3 simultaneous drives (FAT, exFAT; NTFS and ext with the GPL build), via libusbhsfs | Up to 3 removable drives (any filesystem the system mounts) under `/run/media` or `/media` |
+| GC Loader | Mounted as a FAT device | - | - | - | - |
+| DVD | Data DVD (ISO9660) | Data DVD (ISO9660) | - | - | - |
+| Network share | SMB | SMB | SMB | SMB | Mounted by the operating system |
 
-**Multiple USB drives.** Wii, Wii U, and Switch each expose three USB storage slots
+**Multiple USB drives.** Wii, Wii U, Switch, and Linux each expose three USB storage slots
 (`DEVICE_USB`, `DEVICE_USB2`, `DEVICE_USB3`). A newly attached drive takes
 the first free slot in attach order; slots are not tied to a physical port.
 On Wii this is handled by `WiiUsbMulti`, which opens each attached mass
@@ -45,7 +45,9 @@ so a USB path saved in one session is not guaranteed to name the same drive
 in the next. A drive's volume label is its product name, since libusbhsfs
 does not report the filesystem's own label. USB support is optional on
 Switch: build with `NX_USB_STORAGE=0` to leave libusbhsfs out, and the USB
-slots simply never appear.
+slots simply never appear. On Linux the system does the mounting, so
+`SdlFileSystemDriver` only reports what it finds; a card in the internal reader
+is named "SD Card", and the label is the mount point's folder name.
 
 **Hot-plug.** Devices can be inserted and removed while the app runs.
 `pollStorageDevices()` is meant to be called about once a second from a
@@ -53,6 +55,8 @@ background thread (the demo's device-checking thread does exactly this at
 low priority), and reports which mounted devices disappeared and whether the
 device list changed shape so the UI can refresh.
 
+* *Linux* - the mount table is read each cycle; the home folder is always
+  present.
 * *Wii* - SD, all three USB slots, and the DVD drive are checked each cycle.
 * *GameCube* - SD Gecko slots A and B and SD2SP2 are checked each cycle with
   an EXI presence probe. The GC Loader and the DVD drive are only touched

@@ -3,7 +3,7 @@
  * Daryl Borth 2026
  * LoggerFile.h
  *
- * Generic - works unmodified on GC, Wii, and Wii U. All three platforms
+ * Generic - works unmodified on GC, Wii, Wii U, Switch, and Linux. Every platform
  * expose their mounted storage through a standard devoptab path (eg.
  * "sd:/debug.log" on GC/Wii, "/vol/external01/debug.log" on Wii U, or
  * whatever a caller passes in LogConfig::filePath), so a single stdio-

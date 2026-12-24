@@ -4,8 +4,8 @@ Every driver's `update()` builds one platform-independent `InputPadData` per
 channel per frame: a unified button bitmask (pressed / held / released) that
 is a superset of every supported controller, plus per-hardware-profile copies
 (GameCube pad, Wiimote, Nunchuk, Classic Controller, Wii U Pro Controller,
-Wii U GamePad, Switch Pro Controller, Switch Joy-Con pair, and a single left
-or right Joy-Con) so a controller made of several parts - for example a Wiimote
+Wii U GamePad, Switch Pro Controller, Switch Joy-Con pair, a single left
+or right Joy-Con, SDL gamepad, and keyboard and mouse) so a controller made of several parts - for example a Wiimote
 with a Nunchuk - reports each part separately before they are merged. It also
 carries the pointer position and angle, whether the pointer is valid, whether
 it came from touch, and the raw touch point. A persistent `InputController` per channel turns
@@ -36,7 +36,7 @@ so none of that logic is duplicated per platform.
   a One Euro Filter (`OneEuroFilter.h`), which smooths heavily while the
   pointer is nearly still and backs off as it moves faster - a steady cursor
   at rest without lag on fast sweeps.
-* **Touch.** The Wii U GamePad and the Switch touch screen are reported the same way. A driver reports the first
+* **Touch.** The Wii U GamePad, the Switch touch screen, and a Linux touch screen are reported the same way. A driver reports the first
   finger down (the primary finger; a second finger is ignored until every finger is up, so it can never take over a
   touch) as a `TouchPoint` in `InputPadData::touch[0]`: where it is, in design-canvas pixels, and its phase (`Began`,
   `Moved`, `Stationary`, `Ended`, `Cancelled`). `TouchMapToCanvas()` and `TouchTracker` (`InputTouch.h`) do the scaling
@@ -73,7 +73,12 @@ so none of that logic is duplicated per platform.
   `WutInputDriver::openHomeButtonOverlay()` opens the overlay on demand (the
   demo's "Wii U Overlay" button). On Switch the system keeps HOME for itself
   and it never reaches the app, so an app that needs a way into its own menu
-  has to offer one on another button.
+  has to offer one on another button. On Linux, F1 and a gamepad's Guide
+  button (where the system lets the app have it) report `INPUT_BTN_HOME`.
+* **Linux controllers.** `SdlInputDriver` reads up to four SDL gamepads in SDL's
+  standard layout (`INPUT_HW_GAMEPAD`; south is A), plus the keyboard and mouse
+  (`INPUT_HW_KEYBOARD`) on channel 0. The mouse is a pointer from its first
+  movement until the next gamepad or key press.
 * **Switch controllers.** `NxInputDriver` reads up to four players, and
   player 1 also takes the console's own controls in handheld mode. A pad is
   reported as the profile that matches what is connected to it: a Pro
@@ -101,7 +106,8 @@ so none of that logic is duplicated per platform.
   hover feedback is a short (about 33 ms) tick followed by an enforced quiet
   gap (about 100 ms), so quickly moving across buttons doesn't produce a
   continuous buzz. On the Wii U GamePad the tick uses a reduced-amplitude
-  pattern, and on Switch it is a light tap of the controller's HD rumble.
+  pattern, and on Switch it is a light tap of the controller's HD rumble. On
+  Linux it goes through `SDL_RumbleGamepad()`, on pads that can rumble.
   A touch has no hover, so it gives no tick; a recognized tap gives `Haptic::Tap` instead, through
   `InputDriver::pulse(channel, Haptic::Tap, sourceHw)`: the lightest pulse the hardware can give (one frame, at a
   lower amplitude than the tick on Switch, and a lighter pattern on the GamePad), only to the device whose screen was

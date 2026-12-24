@@ -2,7 +2,8 @@
 
 Application and library code never calls a platform's threading API; it uses
 `Thread`, `Mutex`, and `Cond` from `source/drivers/`, which forward to the
-platform's `ThreadDriver` (`LWP` on GameCube/Wii, coreinit on Wii U, libnx on Switch).
+platform's `ThreadDriver` (`LWP` on GameCube/Wii, coreinit on Wii U, libnx on Switch, POSIX threads on
+Linux, where priorities are only advisory).
 
 **`Thread`** owns at most one backend thread. `start(entry, arg, stackSize,
 priority, wake)` runs `entry(arg)` on a new thread and returns `false` if a

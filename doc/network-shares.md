@@ -6,6 +6,10 @@ Wii use `OgcSmbDriver`; Wii U uses `WutSmbDriver`; Switch uses `NxSmbDriver`. Al
 and register an `smb:/` devoptab, so once connected the share behaves like
 any other mounted device.
 
+Linux is the exception: network shares are the operating system's job there
+(mount them in the desktop or with `/etc/fstab`), so `SdlSmbDriver` never
+connects. Everything below applies to the four consoles.
+
 ```cpp
 SmbShareInfo share = {};                 // host, share, user, password (empty user = guest)
 snprintf(share.host, sizeof(share.host), "192.168.0.100");
@@ -49,7 +53,7 @@ smb->setCancelCheck(nullptr);
 ```
 
 The caller owns the flag, so a stale request can never abort a later attempt.
-`supportsCancel()` says whether the driver honors the check (all four do), which is
+`supportsCancel()` says whether the driver honors the check (all four console drivers do), which is
 how a UI decides whether to offer a Cancel button. The check also ends the wait for the
 network on Wii, Wii U and Switch; on GameCube the DHCP wait cannot be interrupted, so a
 cancel there takes effect once the network is up and the share connect begins.

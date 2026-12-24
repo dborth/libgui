@@ -1,10 +1,16 @@
 # Building
 
 This is the one build guide for **libgui**, **Snes9x GX**, **FCE Ultra GX**
-and **Visual Boy Advance GX**. All four build for GameCube, Wii, Wii U, and Switch
-from a single source tree, with the same toolchain and the same dependencies. The
-project READMEs only add what is specific to that project (extra libraries,
-output file names) and link here.
+and **Visual Boy Advance GX**. All four build for GameCube, Wii, Wii U, Switch, and
+Linux (SteamOS and desktop) from a single source tree. The console builds share the
+devkitPro toolchain and its dependencies; the Linux build uses your system's
+compiler and libraries instead. The project READMEs only add what is specific to
+that project (extra libraries, output file names) and link here.
+
+**Building only for Linux?** Skip straight to
+[Linux (SteamOS and desktop)](#linux-steamos-and-desktop), then
+[Build the project](#3-build-the-project). You need neither devkitPro nor the
+libraries in section 2.
 
 The GitHub Actions workflow in each repository (`.github/workflows/build.yml`)
 is a complete, working reference for every step below. If this page and the
@@ -52,7 +58,7 @@ The three emulators also need `ppc-mxml` on these consoles (libgui itself does n
 dkp-pacman -S ppc-mxml
 ```
 
-For every platform you also need **CMake** and **Ninja**, which are used to build `libsmb2`
+For every console you also need **CMake** and **Ninja**, which are used to build `libsmb2`
 (section 2). If `ninja` is not on your `PATH`, install it with your system
 package manager (for example `apt install ninja-build`).
 
@@ -106,29 +112,53 @@ bash .github/scripts/build-mxml-switch.sh
 
 The Linux build needs no devkitPro and none of the libraries in section 2: only a host C++ compiler, make, `pkg-config`,
 `glslangValidator` (which compiles the shaders in `source/drivers/sdl/shaders` to SPIR-V), `msgfmt`, and the development
-files of SDL3 (**3.2 or newer**, for SDL_GPU), FreeType, libpng, zlib and Tremor (`libvorbisidec`) with libogg. On Ubuntu
-and Debian:
+files of SDL3 (**3.2 or newer**, for SDL_GPU), FreeType, libpng, zlib and Tremor (`libvorbisidec`) with libogg. Running
+the result needs a GPU with Vulkan. On Ubuntu and Debian:
 
 ```sh
 sudo apt install build-essential pkg-config glslang-tools gettext libfreetype-dev libpng-dev zlib1g-dev \
                  libvorbisidec-dev libogg-dev
 ```
 
-SDL3 is in the package repositories of recent distributions (`libsdl3-dev`). Where it is not, build it from source:
+The three emulators also need `mxml`:
 
 ```sh
-git clone --depth 1 --branch release-3.2.x https://github.com/libsdl-org/SDL.git
-cmake -S SDL -B SDL/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
-cmake --build SDL/build && sudo cmake --install SDL/build
+sudo apt install libmxml-dev
 ```
+
+SDL3 is in the package repositories of recent distributions:
+
+```sh
+sudo apt install libsdl3-dev
+```
+
+Where it is not (Ubuntu 24.04, for example), build it from source. SDL needs CMake, Ninja and the development files of
+the display and audio systems it is going to support:
+
+```sh
+sudo apt install cmake ninja-build git libasound2-dev libpulse-dev libdrm-dev libgbm-dev libudev-dev libvulkan-dev \
+                 libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxtst-dev \
+                 libxkbcommon-dev libwayland-dev libdecor-0-dev
+
+git clone --depth 1 --branch release-3.4.22 https://github.com/libsdl-org/SDL.git
+cmake -S SDL -B SDL/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+cmake --build SDL/build
+sudo cmake --install SDL/build
+sudo ldconfig
+```
+
+SteamOS keeps its system partition read-only, so build on a desktop distribution or in a container and copy the result
+over. The emulators' released builds are made in the
+[Steam Linux Runtime 4.0 SDK](https://gitlab.steamos.cloud/steamrt/steamrt4/sdk) container
+(`registry.gitlab.steamos.cloud/steamrt/steamrt4/sdk`), which has SDL3 packaged; use it to match them.
 
 Network shares are not built into the Linux build: mount the share with your desktop or `/etc/fstab` and it is an
 ordinary folder.
 
-Run the demo with `./libgui-linux-demo`. It starts borderless fullscreen; set `LIBGUI_WINDOWED=1` for a 1280x720
+Run the libgui demo with `./libgui-linux-demo`. It starts borderless fullscreen; set `LIBGUI_WINDOWED=1` for a 1280x720
 window, and press F11 to switch between the two. The keyboard keys are: arrows (D-pad), Return or Space (A), Escape or
-Backspace (B), X, Y, Q and E (L and R), Z and C (ZL and ZR), Tab (+). The mouse points, left click is A and right click is B.
-To run it from Game Mode on a SteamOS device, add it to Steam as a non-Steam game.
+Backspace (B), X, Y, Q and E (L and R), Z and C (ZL and ZR), Tab (+), Shift (-) and F1 (Home). The mouse points, left
+click is A and right click is B. To run it from Game Mode on a SteamOS device, add it to Steam as a non-Steam game.
 
 ## 2. Build the libraries that come from source
 
@@ -203,24 +233,24 @@ make -f Makefile.wii -j3      # Wii
 make -f Makefile.gc -j3       # GameCube
 make -f Makefile.wiiu -j3     # Wii U
 make -f Makefile.switch -j3   # Switch
-make -f Makefile.linux -j3    # Linux (the libgui demo so far) -> libgui-linux-demo
+make -f Makefile.linux -j3    # Linux
 ```
 
-Running plain `make` builds all four consoles, so it needs every dependency
+Running plain `make` builds all four consoles, so it needs every console dependency
 above to be installed; the Linux build is separate (`make linux`). Each platform also has a matching clean target
 (`make wii-clean`, `gc-clean`, `wiiu-clean`, `switch-clean`, `linux-clean`, or `clean` for all).
 
-| Project | Wii | GameCube | Wii U | Switch |
-|---|---|---|---|---|
-| libgui (demo app) | `libgui-wii-demo.dol` | `libgui-gc-demo.dol` | `libgui-wiiu-demo.wuhb` | `libgui-switch-demo.nro` |
-| Snes9x GX | `executables/snes9xgx-wii.dol` | `executables/snes9xgx-gc.dol` | `executables/snes9xgx-wiiu.wuhb` | `executables/snes9xgx-switch.nro` |
-| FCE Ultra GX | `executables/fceugx-wii.dol` | `executables/fceugx-gc.dol` | `executables/fceugx-wiiu.wuhb` | `executables/fceugx-switch.nro` |
-| Visual Boy Advance GX | `executables/vbagx-wii.dol` | `executables/vbagx-gc.dol` | `executables/vbagx-wiiu.wuhb` | `executables/vbagx-switch.nro` |
+| Project | Wii | GameCube | Wii U | Switch | Linux |
+|---|---|---|---|---|---|
+| libgui (demo app) | `libgui-wii-demo.dol` | `libgui-gc-demo.dol` | `libgui-wiiu-demo.wuhb` | `libgui-switch-demo.nro` | `libgui-linux-demo` |
+| Snes9x GX | `executables/snes9xgx-wii.dol` | `executables/snes9xgx-gc.dol` | `executables/snes9xgx-wiiu.wuhb` | `executables/snes9xgx-switch.nro` | `snes9xgx-linux` |
+| FCE Ultra GX | `executables/fceugx-wii.dol` | `executables/fceugx-gc.dol` | `executables/fceugx-wiiu.wuhb` | `executables/fceugx-switch.nro` | `fceugx-linux` |
+| Visual Boy Advance GX | `executables/vbagx-wii.dol` | `executables/vbagx-gc.dol` | `executables/vbagx-wiiu.wuhb` | `executables/vbagx-switch.nro` | `vbagx-linux` |
 
-The libgui demo is written to the repository root; the emulators write to
-`executables/`. The Wii U build produces an `.rpx` and packages it into a `.wuhb` for Aroma. The Switch build produces an
+The libgui demo is written to the repository root; the emulators write their console builds to
+`executables/` and the Linux binary to the repository root. The Wii U build produces an `.rpx` and packages it into a `.wuhb` for Aroma. The Switch build produces an
 `.nro` for the Homebrew Menu.
-To install a build, copy it to your SD card as described in the project's
+To install a console build, copy it to your SD card as described in the project's
 README (the Wii `.dol` is renamed to `boot.dol` inside `apps/<project>/`).
 
 ## Optional: debug logging
@@ -230,8 +260,12 @@ to the compiler flags. See [Logging](logging.md).
 
 ## Troubleshooting
 
-* **`DEVKITPRO` not set**: the Makefiles stop immediately with that message.
+* **`DEVKITPRO` not set**: the console Makefiles stop immediately with that message.
   Set the environment variables from section 1.
+* **`Package sdl3 was not found`** or a missing `SDL3/SDL.h` (Linux): install `libsdl3-dev`, or build SDL3 from
+  source (section 1). `pkg-config --modversion sdl3` shows which version is found.
+* **`libSDL3.so.0: cannot open shared object file`** (Linux): run `sudo ldconfig` after installing SDL3 from source.
+* **`glslangValidator: command not found`** (Linux): install `glslang-tools`.
 * **`uam: command not found`** (Switch): install `switch-dev`, which provides `uam` and `deko3d`.
 * **`cannot find -lusbhsfs`** (Switch): install libusbhsfs (section 2), or build with `NX_USB_STORAGE=0`.
 * **`cannot find -lsmb2`, `-lmocha` or `-ldvm`**: the library for that

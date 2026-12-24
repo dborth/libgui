@@ -5,7 +5,7 @@ https://github.com/dborth/libgui (Under GPL License)
 [Changelog](CHANGELOG.md) ·
 [Latest build](https://github.com/dborth/libgui/releases/tag/Pre-release)
 
-libgui is a GUI library for the **GameCube, Wii, Wii U, Switch, and SDL3 (targeted for Linux (SteamOS))** 
+libgui is a GUI library for the **GameCube, Wii, Wii U, Switch, and Linux (SteamOS and desktop, through SDL3)**, 
 created to help structure the design of a complicated GUI interface, and to enable
 an author to create a sophisticated, feature-rich GUI. It was originally
 conceived and written after I started to design a GUI for Snes9x GX, and
@@ -18,8 +18,8 @@ source tree - GameCube and Wii share one driver set, while Wii U (GX2) and
 Switch (deko3d) each run on modern GPU hardware through a driver set of their
 own, but the `GuiElement`/`GuiWindow`/`GuiButton`/etc. class hierarchy your app
 is built from is identical on all four. Snes9x GX, FCE Ultra GX, and Visual
-Boy Advance GX build for all four consoles. A fifth platform, SDL3 (compiled for Linux) 
-runs through its own driver set, `drivers/sdl`. It was designed to be flexible
+Boy Advance GX build for all four consoles and for Linux. The fifth platform, Linux, 
+runs on SDL3 through its own driver set, `drivers/sdl`. It was designed to be flexible
 and is easy to modify - don't be afraid to change the way it works or 
 expand it to suit your GUI's purposes! If you do, and you think your 
 changes might benefit others, please share them so they might be added 
@@ -54,13 +54,15 @@ to the project!
 * **Storage** - SD, USB, DVD, and network shares behind one
   `FileSystemDriver`, with full hot-plug detection: up to three
   simultaneous USB drives on Wii, Wii U, and Switch, SD Gecko cards on
-  GameCube, FAT, exFAT, and NTFS volumes on Wii U USB, and FAT and exFAT
-  (plus NTFS and ext with the GPL build of libusbhsfs) on Switch USB. See
+  GameCube, FAT, exFAT, and NTFS volumes on Wii U USB, FAT and exFAT
+  (plus NTFS and ext with the GPL build of libusbhsfs) on Switch USB, and the
+  home folder plus whatever removable drives the system has mounted on Linux. See
   [Storage](doc/storage.md).
 * **Network shares (SMB)** through libsmb2 on all four consoles,
   mounted as an ordinary `smb:/` device so the rest of the app reads and
   writes it with plain POSIX calls. Connecting is bounded in time and can be
-  cancelled by the caller. See [Network shares](doc/network-shares.md).
+  cancelled by the caller. On Linux, shares are mounted by the operating system
+  instead. See [Network shares](doc/network-shares.md).
 * **Threading primitives** (`Thread`, `Mutex`, `Cond`) with a
   cooperative stop protocol and an app-exit safety net, so app and
   library code can run background work without touching a platform's raw
@@ -73,7 +75,8 @@ to the project!
   (IR pointer, Nunchuk, Classic Controller), Wii U Pro Controller, the
   Wii U GamePad (sticks, buttons, and touch), and on Switch the Pro
   Controller, Joy-Con (a pair, handheld mode, or a single one held
-  sideways), and touch screen all arrive as the same per-channel input
+  sideways), and touch screen, and on Linux any SDL gamepad, the keyboard,
+  mouse, and touch screen all arrive as the same per-channel input
   snapshot, with adaptive IR pointer smoothing and menu rumble feedback.
   Touch is recognized once, for every platform: taps click on release, drags
   scroll lists with flings, and a tap gives a light haptic pulse. The analog
@@ -82,8 +85,8 @@ to the project!
   See [Input](doc/input.md).
 * **A proper application lifecycle** - a single `Platform` object
   reports running/paused/exiting state and hardware events (power and
-  reset buttons, the Wii U and Switch HOME menus and close requests) the
-  same way on every console. See [Application lifecycle](#application-lifecycle).
+  reset buttons, the Wii U and Switch HOME menus and close requests, a closed
+  window or `SIGTERM` on Linux) the same way on every platform. See [Application lifecycle](#application-lifecycle).
 
 
 ### Supported Platforms
@@ -216,18 +219,18 @@ keeps its proportions where pixels are wide.
 #### Application lifecycle
 
 `Platform` gives an app one consistent way to find out that it should stop,
-pause, or reset, regardless of console:
+pause, or reset, regardless of platform:
 
 * `getStatus()` returns `Status::Running`, `Status::Paused`, or
   `Status::Exiting`. On Wii U and Switch the status is `Paused` whenever the
   app is not in the foreground (for example while the HOME menu is up, or on
   Switch while the console is asleep); the video drivers skip their work while
-  paused (and on Wii U and Switch so does the audio driver: the Switch driver holds its voices and the stream until the app is back), and the app keeps running. Once the OS asks the app to close, or the app calls
+  paused (and on Wii U and Switch so does the audio driver: the Switch driver holds its voices and the stream until the app is back), and the app keeps running. On Linux, `Paused` means the window is minimized or hidden. Once the OS asks the app to close, or the app calls
   `triggerExit()`, the status becomes `Exiting` and stays there.
 * `getSystemEvent()` reports hardware/OS events: `ShutdownRequested`
   (the power button on the console or a Wiimote on Wii; a close/standby
   request from Cafe OS on Wii U; the exit request from the Switch's applet
-  manager) and `ResetRequested` (the reset button,
+  manager; a closed window, Ctrl-C or `SIGTERM` on Linux) and `ResetRequested` (the reset button,
   Wii only - soft-reset and keep going). GameCube has no hardware event
   source and always reports `None`.
 * `shouldExit()` is true once either `Status::Exiting` is set or a
@@ -238,7 +241,7 @@ pause, or reset, regardless of console:
   (or loader) and waits for the app to leave the foreground before
   exiting; Wii performs an IOS power-off when a power button started the
   exit, and otherwise exits normally; GameCube exits; Switch exits back to
-  whatever launched the app (the Homebrew Menu). It does not return.
+  whatever launched the app (the Homebrew Menu); Linux ends the process. It does not return.
 
 Background threads must be stopped before `requestExit()` - see
 `Thread::JoinAll()` under [Threading](doc/threading.md). The demo's `main()`
@@ -327,7 +330,7 @@ between applications; include `widgets/GuiWidgets.h` to use them.
 Topic guides, each readable here on GitHub and included in the
 [API documentation](https://dborth.github.io/libgui/):
 
-* [Building](doc/building.md) - Toolchain, dependencies (`libsmb2`, `libmocha`, `libdvm`) and build steps for all four consoles
+* [Building](doc/building.md) - Toolchain, dependencies and build steps for all four consoles and Linux
 * [Storage](doc/storage.md) - SD, USB, DVD and network devices, hot-plug and mounting
 * [Network shares (SMB)](doc/network-shares.md) - Connecting to an SMB share as an ordinary `smb:/` device
 * [Input](doc/input.md) - Controllers, the input snapshot, touch, rumble and pointer smoothing
@@ -354,7 +357,7 @@ make -f Makefile.gc     # GameCube -> libgui-gc-demo.dol
 make -f Makefile.wiiu   # Wii U -> .rpx / .wuhb
 make -f Makefile.switch # Switch -> libgui-switch-demo.nro
 make -f Makefile.linux  # Linux -> libgui-linux-demo (needs only SDL3 and a host compiler, no devkitPro)
-make                    # builds the four consoles
+make                    # builds the four consoles (not Linux; use `make linux`)
 ```
 
 Each Makefile builds the same `source`, `source/drivers`,
@@ -365,9 +368,9 @@ GameCube, `drivers/wut` plus `drivers/wut/shaders` for Wii U, `drivers/nx` for S
 To enable logging, add `-DLOGGING_ENABLED=1` to the build's compiler flags
 (see [Logging](doc/logging.md)).
 
-The GitHub Actions workflow builds all four platforms on every push, deploys
+The GitHub Actions workflow builds all five platforms on every push, deploys
 the doxygen documentation to GitHub Pages, and keeps a rolling pre-release
-with the latest `.dol`, `.rpx`, `.wuhb`, and `.nro` builds. It is also the most
+with the latest `.dol`, `.rpx`, `.wuhb`, `.nro`, and Linux builds. It is also the most
 up-to-date reference for the build steps.
 
 
@@ -415,7 +418,9 @@ See [CHANGELOG.md](CHANGELOG.md) for the full, version-by-version history.
 
 **[Unreleased]** adds Switch support (deko3d video, audren audio, libnx pad and
 touch input, SD and USB storage, SMB network shares, logging), built as a homebrew `.nro` from
-the same source tree as the other three consoles. See [Architecture](#architecture) above.
+the same source tree as the other three consoles; and Linux support for SteamOS
+and desktop distributions (SDL_GPU video, SDL audio and input, POSIX threads and
+storage). See [Architecture](#architecture) above.
 
 **[2.01 - October 1, 2026]** batches Wii U UI drawing into one TV pass and one
 GamePad pass per frame instead of switching render targets on every draw

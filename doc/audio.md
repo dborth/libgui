@@ -14,7 +14,10 @@ refilling the stream once per renderer frame and holding every voice and the
 stream while the app is out of the foreground (the app is not suspended there,
 so audren would otherwise keep playing behind the HOME menu); the one-shot PCM assets are
 big-endian, as the Wii and Wii U play them natively, and are byte-swapped as
-they are copied into the audio memory pool.
+they are copied into the audio memory pool. On Linux, `SdlAudioDriver` is a
+software mixer on SDL's audio callback with the same 16 voices and one stream,
+byte-swapping the one-shot assets in the same way; with no audio device it is
+inert instead of failing.
 
 
 [Back to the README](../README.md)
