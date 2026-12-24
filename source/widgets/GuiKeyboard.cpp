@@ -7,9 +7,16 @@
 
 #include "libgui/Gui.h"
 #include "GuiKeyboard.h"
-#include "../filelist.h"
 
 #define KB_FONTSIZE 20
+
+static GuiShape * KeyShape(int w)
+{
+	GuiShape * s = new GuiShape(w, 40);
+	s->setStyle(GuiTheme::current().cardStyle());
+	s->setCorners(GuiCorners(8));
+	return s;
+}
 
 static char tmptxt[MAX_KEYBOARD_DISPLAY+1];
 
@@ -93,68 +100,58 @@ GuiKeyboard::GuiKeyboard(char * t, uint32_t max)
 	};
 	memcpy(keys, thekeys, sizeof(thekeys));
 
-	keyTextbox = new GuiImageData(keyboard_textbox_png);
-	keyTextboxImg = new GuiImage(keyTextbox);
-	keyTextboxImg->setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	keyTextboxImg->setPosition(0, 0);
-	this->append(keyTextboxImg);
+	backdrop = new GuiShape(560, 400);
+	backdrop->setStyle(GuiTheme::current().cardStyle());
+	backdrop->setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
+	backdrop->setPosition(0, -12);
+	this->append(backdrop);
 
-	kbText = new GuiText(GetDisplayText(kbtextstr), KB_FONTSIZE, (PixelColor){0, 0, 0, 0xff});
+	keyTextbox = new GuiShape(400, 40);
+	keyTextbox->setStyle(GuiTheme::current().panelStyle());
+	keyTextbox->setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
+	this->append(keyTextbox);
+
+	kbText = new GuiText(GetDisplayText(kbtextstr), KB_FONTSIZE, GuiTheme::current().text);
 	kbText->setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
 	kbText->setPosition(0, 13);
 	this->append(kbText);
 
-	key = new GuiImageData(keyboard_key_png);
-	keyOver = new GuiImageData(keyboard_key_over_png);
-	keyMedium = new GuiImageData(keyboard_mediumkey_png);
-	keyMediumOver = new GuiImageData(keyboard_mediumkey_over_png);
-	keyLarge = new GuiImageData(keyboard_largekey_png);
-	keyLargeOver = new GuiImageData(keyboard_largekey_over_png);
-
 	trigA = new GuiTrigger;
 	trigA->setPrimaryTrigger();
 
-	keyBackImg = new GuiImage(keyMedium);
-	keyBackOverImg = new GuiImage(keyMediumOver);
-	keyBackText = new GuiText("Back", KB_FONTSIZE, (PixelColor){0, 0, 0, 0xff});
-	keyBack = new GuiButton(keyMedium->getWidth(), keyMedium->getHeight());
-	keyBack->setImage(keyBackImg);
-	keyBack->setImageOver(keyBackOverImg);
+	keyBackShape = KeyShape(80);
+	keyBackText = new GuiText("Back", KB_FONTSIZE, GuiTheme::current().text);
+	keyBack = new GuiButton(80, 40);
+	keyBack->setImage(keyBackShape);
 	keyBack->setLabel(keyBackText);
 	keyBack->setTrigger(trigA);
 	keyBack->setPosition(10*42+40, 0*42+80);
 	keyBack->setEffectGrow();
 	this->append(keyBack);
 
-	keyCapsImg = new GuiImage(keyMedium);
-	keyCapsOverImg = new GuiImage(keyMediumOver);
-	keyCapsText = new GuiText("Caps", KB_FONTSIZE, (PixelColor){0, 0, 0, 0xff});
-	keyCaps = new GuiButton(keyMedium->getWidth(), keyMedium->getHeight());
-	keyCaps->setImage(keyCapsImg);
-	keyCaps->setImageOver(keyCapsOverImg);
+	keyCapsShape = KeyShape(80);
+	keyCapsText = new GuiText("Caps", KB_FONTSIZE, GuiTheme::current().text);
+	keyCaps = new GuiButton(80, 40);
+	keyCaps->setImage(keyCapsShape);
 	keyCaps->setLabel(keyCapsText);
 	keyCaps->setTrigger(trigA);
 	keyCaps->setPosition(0, 2*42+80);
 	keyCaps->setEffectGrow();
 	this->append(keyCaps);
 
-	keyShiftImg = new GuiImage(keyMedium);
-	keyShiftOverImg = new GuiImage(keyMediumOver);
-	keyShiftText = new GuiText("Shift", KB_FONTSIZE, (PixelColor){0, 0, 0, 0xff});
-	keyShift = new GuiButton(keyMedium->getWidth(), keyMedium->getHeight());
-	keyShift->setImage(keyShiftImg);
-	keyShift->setImageOver(keyShiftOverImg);
+	keyShiftShape = KeyShape(80);
+	keyShiftText = new GuiText("Shift", KB_FONTSIZE, GuiTheme::current().text);
+	keyShift = new GuiButton(80, 40);
+	keyShift->setImage(keyShiftShape);
 	keyShift->setLabel(keyShiftText);
 	keyShift->setTrigger(trigA);
 	keyShift->setPosition(21, 3*42+80);
 	keyShift->setEffectGrow();
 	this->append(keyShift);
 
-	keySpaceImg = new GuiImage(keyLarge);
-	keySpaceOverImg = new GuiImage(keyLargeOver);
-	keySpace = new GuiButton(keyLarge->getWidth(), keyLarge->getHeight());
-	keySpace->setImage(keySpaceImg);
-	keySpace->setImageOver(keySpaceOverImg);
+	keySpaceShape = KeyShape(200);
+	keySpace = new GuiButton(200, 40);
+	keySpace->setImage(keySpaceShape);
 	keySpace->setTrigger(trigA);
 	keySpace->setPosition(0, 4*42+80);
 	keySpace->setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
@@ -170,14 +167,11 @@ GuiKeyboard::GuiKeyboard(char * t, uint32_t max)
 			if(keys[i][j].ch != '\0')
 			{
 				txt[0] = keys[i][j].ch;
-				keyImg[i][j] = new GuiImage(key);
-				keyImgOver[i][j] = new GuiImage(keyOver);
-				keyTxt[i][j] = new GuiText(txt, KB_FONTSIZE, (PixelColor){0, 0, 0, 0xff});
-				keyTxt[i][j]->setAlignment(ALIGN_H::CENTRE, ALIGN_V::BOTTOM);
-				keyTxt[i][j]->setPosition(0, -10);
-				keyBtn[i][j] = new GuiButton(key->getWidth(), key->getHeight());
-				keyBtn[i][j]->setImage(keyImg[i][j]);
-				keyBtn[i][j]->setImageOver(keyImgOver[i][j]);
+				keyShape[i][j] = KeyShape(40);
+				keyTxt[i][j] = new GuiText(txt, KB_FONTSIZE, GuiTheme::current().text);
+				keyTxt[i][j]->setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
+				keyBtn[i][j] = new GuiButton(40, 40);
+				keyBtn[i][j]->setImage(keyShape[i][j]);
 				keyBtn[i][j]->setTrigger(trigA);
 				keyBtn[i][j]->setLabel(keyTxt[i][j]);
 				keyBtn[i][j]->setPosition(j*42+21*i+40, i*42+80);
@@ -191,29 +185,19 @@ GuiKeyboard::GuiKeyboard(char * t, uint32_t max)
 GuiKeyboard::~GuiKeyboard()
 {
 	delete kbText;
+	delete backdrop;
 	delete keyTextbox;
-	delete keyTextboxImg;
 	delete keyCapsText;
-	delete keyCapsImg;
-	delete keyCapsOverImg;
+	delete keyCapsShape;
 	delete keyCaps;
 	delete keyShiftText;
-	delete keyShiftImg;
-	delete keyShiftOverImg;
+	delete keyShiftShape;
 	delete keyShift;
 	delete keyBackText;
-	delete keyBackImg;
-	delete keyBackOverImg;
+	delete keyBackShape;
 	delete keyBack;
-	delete keySpaceImg;
-	delete keySpaceOverImg;
+	delete keySpaceShape;
 	delete keySpace;
-	delete key;
-	delete keyOver;
-	delete keyMedium;
-	delete keyMediumOver;
-	delete keyLarge;
-	delete keyLargeOver;
 	delete trigA;
 
 	for(int i=0; i<KB_ROWS; i++)
@@ -222,8 +206,7 @@ GuiKeyboard::~GuiKeyboard()
 		{
 			if(keys[i][j].ch != '\0')
 			{
-				delete keyImg[i][j];
-				delete keyImgOver[i][j];
+				delete keyShape[i][j];
 				delete keyTxt[i][j];
 				delete keyBtn[i][j];
 			}

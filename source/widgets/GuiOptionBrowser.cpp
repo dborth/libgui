@@ -7,7 +7,6 @@
 
 #include "libgui/Gui.h"
 #include "GuiOptionBrowser.h"
-#include "../filelist.h"
 
 GuiOptionBrowser::GuiOptionBrowser(int w, int h, OptionList * l)
 {
@@ -23,64 +22,66 @@ GuiOptionBrowser::GuiOptionBrowser(int w, int h, OptionList * l)
 	trigA = new GuiTrigger;
 	trigA->setPrimaryTrigger();
 
-	bgOptions = new GuiImageData(bg_options_png);
-	bgOptionsImg = new GuiImage(bgOptions);
-	bgOptionsImg->setParent(this);
-	bgOptionsImg->setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
+	bgShape = new GuiShape(508, h);
+	bgShape->setStyle(GuiTheme::current().panelStyle());
+	bgShape->setParent(this);
+	bgShape->setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
 
-	bgOptionsEntry = new GuiImageData(bg_options_entry_png);
+	const GuiTheme& theme = GuiTheme::current();
+	arrowUpShape = new GuiShape(40, 40);
+	arrowDownShape = new GuiShape(40, 40);
+	arrowUpShape->setStyle(theme.cardStyle());
+	arrowDownShape->setStyle(theme.cardStyle());
+	arrowUpIcon = new GuiShape(16, 10);
+	arrowDownIcon = new GuiShape(16, 10);
+	arrowUpIcon->setArrow(SHAPE::TRIANGLE_UP, theme.text, theme.accent);
+	arrowDownIcon->setArrow(SHAPE::TRIANGLE_DOWN, theme.text, theme.accent);
+	arrowUpIcon->setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
+	arrowDownIcon->setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
 
-	scrollbar = new GuiImageData(scrollbar_png);
-	scrollbarImg = new GuiImage(scrollbar);
-	scrollbarImg->setParent(this);
-	scrollbarImg->setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	scrollbarImg->setPosition(0, 30);
+	scrollTrack = new GuiShape(12, h - 96);
+	scrollTrack->setStyle(theme.panelStyle());
+	scrollTrack->setParent(this);
+	scrollTrack->setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
+	scrollTrack->setPosition(-14, 48);
 
-	arrowDown = new GuiImageData(scrollbar_arrowdown_png);
-	arrowDownImg = new GuiImage(arrowDown);
-	arrowDownOver = new GuiImageData(scrollbar_arrowdown_over_png);
-	arrowDownOverImg = new GuiImage(arrowDownOver);
-	arrowUp = new GuiImageData(scrollbar_arrowup_png);
-	arrowUpImg = new GuiImage(arrowUp);
-	arrowUpOver = new GuiImageData(scrollbar_arrowup_over_png);
-	arrowUpOverImg = new GuiImage(arrowUpOver);
-
-	arrowUpBtn = new GuiButton(arrowUpImg->getWidth(), arrowUpImg->getHeight());
+	arrowUpBtn = new GuiButton(40, 40);
 	arrowUpBtn->setParent(this);
-	arrowUpBtn->setImage(arrowUpImg);
-	arrowUpBtn->setImageOver(arrowUpOverImg);
+	arrowUpBtn->setImage(arrowUpShape);
+	arrowUpBtn->setIcon(arrowUpIcon);
 	arrowUpBtn->setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
 	arrowUpBtn->setSelectable(false);
 	arrowUpBtn->setTrigger(trigA);
 
-	arrowDownBtn = new GuiButton(arrowDownImg->getWidth(), arrowDownImg->getHeight());
+	arrowDownBtn = new GuiButton(40, 40);
 	arrowDownBtn->setParent(this);
-	arrowDownBtn->setImage(arrowDownImg);
-	arrowDownBtn->setImageOver(arrowDownOverImg);
+	arrowDownBtn->setImage(arrowDownShape);
+	arrowDownBtn->setIcon(arrowDownIcon);
 	arrowDownBtn->setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
 	arrowDownBtn->setSelectable(false);
 	arrowDownBtn->setTrigger(trigA);
 
 	for(int i=0; i<OPTION_PAGESIZE; i++)
 	{
-		optionTxt[i] = new GuiText(nullptr, 18, (PixelColor){0, 0, 0, 0xff});
+		optionTxt[i] = new GuiText(nullptr, 18, GuiTheme::current().text);
 		optionTxt[i]->setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
 		optionTxt[i]->setPosition(8,4);
 		optionTxt[i]->setMaxWidth(235);
 
-		optionVal[i] = new GuiText(nullptr, 18, (PixelColor){0, 0, 0, 0xff});
+		optionVal[i] = new GuiText(nullptr, 18, GuiTheme::current().text);
 		optionVal[i]->setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
 		optionVal[i]->setPosition(250,4);
 		optionVal[i]->setMaxWidth(324);
 
-		optionBg[i] = new GuiImage(bgOptionsEntry);
+		optionBg[i] = new GuiShape(500, 30);
+		optionBg[i]->setStyle(GuiTheme::current().rowStyle());
 
 		optionIndex[i] = -1; // no option until the first update fills the row
-		optionBtn[i] = new GuiButton(512,30);
+		optionBtn[i] = new GuiButton(500,30);
 		optionBtn[i]->setParent(this);
 		optionBtn[i]->setLabel(optionTxt[i], 0);
 		optionBtn[i]->setLabel(optionVal[i], 1);
-		optionBtn[i]->setImageOver(optionBg[i]);
+		optionBtn[i]->setImage(optionBg[i]);
 		optionBtn[i]->setPosition(2,30*i+3);
 		optionBtn[i]->setTrigger(trigA);
 		optionBtn[i]->setSoundOver(nullptr);
@@ -92,20 +93,12 @@ GuiOptionBrowser::~GuiOptionBrowser()
 	delete arrowUpBtn;
 	delete arrowDownBtn;
 
-	delete bgOptionsImg;
-	delete scrollbarImg;
-	delete arrowDownImg;
-	delete arrowDownOverImg;
-	delete arrowUpImg;
-	delete arrowUpOverImg;
-
-	delete bgOptions;
-	delete bgOptionsEntry;
-	delete scrollbar;
-	delete arrowDown;
-	delete arrowDownOver;
-	delete arrowUp;
-	delete arrowUpOver;
+	delete bgShape;
+	delete scrollTrack;
+	delete arrowUpShape;
+	delete arrowDownShape;
+	delete arrowUpIcon;
+	delete arrowDownIcon;
 
 	delete trigA;
 
@@ -197,7 +190,7 @@ void GuiOptionBrowser::draw()
 	if(!this->isVisible())
 		return;
 
-	bgOptionsImg->draw();
+	bgShape->draw();
 
 	int next = listOffset;
 
@@ -212,7 +205,7 @@ void GuiOptionBrowser::draw()
 			break;
 	}
 
-	scrollbarImg->draw();
+	scrollTrack->draw();
 	arrowUpBtn->draw();
 	arrowDownBtn->draw();
 

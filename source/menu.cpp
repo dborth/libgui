@@ -27,6 +27,28 @@
 #include "filebrowser.h"
 
 static GuiImageData * pointer[4];
+// Puts a "Go Back" button in the bottom left corner. B also presses it
+static GuiButton& AddBackButton(UiScope& ui, GuiWindow& w, GuiTrigger * trigB)
+{
+	GuiTextButton& b = ui.button("Go Back").size(180, 48);
+	b.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
+	b.setPosition(40, -28);
+	b.setTrigger(trigB);
+	w.append(&b);
+	return b;
+}
+
+static GuiLabel& AddTitle(UiScope& ui, GuiWindow& w, const char * text)
+{
+	GuiLabel& title = ui.label(text).fontSize(28);
+	title.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+	title.setPosition(40, 32);
+	w.append(&title);
+	return title;
+}
+
+void DefaultSettings();
+
 static GuiImage cursorImg[4];
 static GuiImage * bgImg = nullptr;
 static GuiSound * bgMusic = nullptr;
@@ -100,67 +122,29 @@ WindowPrompt(const char *title, const char *msg, const char *btn1Label, const ch
 {
 	int choice = -1;
 
-	GuiWindow promptWindow(448,288);
+	UiScope ui;
+	GuiWindow promptWindow(448, 260);
 	promptWindow.setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
-	promptWindow.setPosition(0, -10);
-	GuiImageData btnOutline(button_png);
-	GuiImageData btnOutlineOver(button_over_png);
-	GuiTrigger trigA;
-	trigA.setPrimaryTrigger();
 
-	GuiImageData dialogBox(dialogue_box_png);
-	GuiImage dialogBoxImg(&dialogBox);
+	GuiLabel& message = ui.label(msg).fontSize(20);
+	message.setWrap(true, 400);
 
-	GuiText titleTxt(title, 26, (PixelColor){0, 0, 0, 255});
-	titleTxt.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	titleTxt.setPosition(0,40);
-	GuiText msgTxt(msg, 22, (PixelColor){0, 0, 0, 255});
-	msgTxt.setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
-	msgTxt.setPosition(0,-20);
-	msgTxt.setWrap(true, 400);
-
-	GuiText btn1Txt(btn1Label, 22, (PixelColor){0, 0, 0, 255});
-	GuiImage btn1Img(&btnOutline);
-	GuiImage btn1ImgOver(&btnOutlineOver);
-	GuiButton btn1(btnOutline.getWidth(), btnOutline.getHeight());
-
+	GuiTextButton& btn1 = ui.button(btn1Label).size(170, 48);
+	GuiTextButton& btn2 = ui.button(btn2Label ? btn2Label : "").size(170, 48);
+	GuiRow& buttons = ui.row();
+	buttons.gap(20);
+	buttons.add(btn1);
 	if(btn2Label)
-	{
-		btn1.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-		btn1.setPosition(20, -25);
-	}
-	else
-	{
-		btn1.setAlignment(ALIGN_H::CENTRE, ALIGN_V::BOTTOM);
-		btn1.setPosition(0, -25);
-	}
-
-	btn1.setLabel(&btn1Txt);
-	btn1.setImage(&btn1Img);
-	btn1.setImageOver(&btn1ImgOver);
-	btn1.setTrigger(&trigA);
+		buttons.add(btn2);
 	btn1.setState(STATE::SELECTED);
-	btn1.setEffectGrow();
 
-	GuiText btn2Txt(btn2Label, 22, (PixelColor){0, 0, 0, 255});
-	GuiImage btn2Img(&btnOutline);
-	GuiImage btn2ImgOver(&btnOutlineOver);
-	GuiButton btn2(btnOutline.getWidth(), btnOutline.getHeight());
-	btn2.setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-	btn2.setPosition(-20, -25);
-	btn2.setLabel(&btn2Txt);
-	btn2.setImage(&btn2Img);
-	btn2.setImageOver(&btn2ImgOver);
-	btn2.setTrigger(&trigA);
-	btn2.setEffectGrow();
-
-	promptWindow.append(&dialogBoxImg);
-	promptWindow.append(&titleTxt);
-	promptWindow.append(&msgTxt);
-	promptWindow.append(&btn1);
-
-	if(btn2Label)
-		promptWindow.append(&btn2);
+	promptWindow.append(&ui.card().selectable(false).size(448, 260).pad(24, 20)
+		.add(ui.column().align(LAYOUT_ALIGN::CENTRE)
+			.add(ui.label(title).fontSize(26))
+			.addSpace()
+			.add(message)
+			.addSpace()
+			.add(buttons), GuiItem().stretch()));
 
 	promptWindow.setEffect(EFFECT::SLIDE_TOP | EFFECT::SLIDE_IN, 50);
 	mainWindow->setState(STATE::DISABLED);
@@ -199,37 +183,13 @@ static void OnScreenKeyboard(char * var, uint16_t maxlen)
 
 	GuiKeyboard keyboard(var, maxlen);
 
-	GuiImageData btnOutline(button_png);
-	GuiImageData btnOutlineOver(button_over_png);
-	GuiTrigger trigA;
-	trigA.setPrimaryTrigger();
-
-	GuiText okBtnTxt("OK", 22, (PixelColor){0, 0, 0, 255});
-	GuiImage okBtnImg(&btnOutline);
-	GuiImage okBtnImgOver(&btnOutlineOver);
-	GuiButton okBtn(btnOutline.getWidth(), btnOutline.getHeight());
-
+	UiScope ui;
+	GuiTextButton& okBtn = ui.button("OK").size(180, 48);
 	okBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	okBtn.setPosition(25, -25);
-
-	okBtn.setLabel(&okBtnTxt);
-	okBtn.setImage(&okBtnImg);
-	okBtn.setImageOver(&okBtnImgOver);
-	okBtn.setTrigger(&trigA);
-	okBtn.setEffectGrow();
-
-	GuiText cancelBtnTxt("Cancel", 22, (PixelColor){0, 0, 0, 255});
-	GuiImage cancelBtnImg(&btnOutline);
-	GuiImage cancelBtnImgOver(&btnOutlineOver);
-	GuiButton cancelBtn(btnOutline.getWidth(), btnOutline.getHeight());
+	okBtn.setPosition(25, -30);
+	GuiTextButton& cancelBtn = ui.button("Cancel").size(180, 48);
 	cancelBtn.setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-	cancelBtn.setPosition(-25, -25);
-	cancelBtn.setLabel(&cancelBtnTxt);
-	cancelBtn.setImage(&cancelBtnImg);
-	cancelBtn.setImageOver(&cancelBtnImgOver);
-	cancelBtn.setTrigger(&trigA);
-	cancelBtn.setEffectGrow();
-
+	cancelBtn.setPosition(-25, -30);
 	keyboard.append(&okBtn);
 	keyboard.append(&cancelBtn);
 
@@ -260,7 +220,6 @@ static void OnScreenKeyboard(char * var, uint16_t maxlen)
  ***************************************************************************/
 static int MenuBrowseDevices()
 {
-	char title[100];
 	int i;
 
 	// populate initial directory listing
@@ -280,41 +239,20 @@ static int MenuBrowseDevices()
 
 	int menu = MENU_NONE;
 
-	sprintf(title, "Browse Files");
-
-	GuiText titleTxt(title, 28, (PixelColor){255, 255, 255, 255});
-	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	titleTxt.setPosition(100,50);
-
-	GuiTrigger trigA, trigB;
-	trigA.setPrimaryTrigger();
+	UiScope ui;
+	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
+
+	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
+	AddTitle(ui, w, "Browse Files");
+	GuiButton& backBtn = AddBackButton(ui, w, &trigB);
 
 	GuiFileBrowser fileBrowser(552, 248);
 	fileBrowser.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	fileBrowser.setPosition(0, 100);
+	fileBrowser.setPosition(0, 96);
 
-	GuiImageData btnOutline(button_png);
-	GuiImageData btnOutlineOver(button_over_png);
-	GuiText backBtnTxt("Go Back", 24, (PixelColor){0, 0, 0, 255});
-	GuiImage backBtnImg(&btnOutline);
-	GuiImage backBtnImgOver(&btnOutlineOver);
-	GuiButton backBtn(btnOutline.getWidth(), btnOutline.getHeight());
-	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	backBtn.setPosition(30, -35);
-	backBtn.setLabel(&backBtnTxt);
-	backBtn.setImage(&backBtnImg);
-	backBtn.setImageOver(&backBtnImgOver);
-	backBtn.setTrigger(&trigA);
-	backBtn.setTrigger(&trigB);
-	backBtn.setEffectGrow();
-
-	GuiWindow buttonWindow(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
-	buttonWindow.append(&backBtn);
-
-	mainWindow->appendWithAutoRemove(&titleTxt);
 	mainWindow->appendWithAutoRemove(&fileBrowser);
-	mainWindow->appendWithAutoRemove(&buttonWindow);
+	mainWindow->appendWithAutoRemove(&w);
 
 	while(menu == MENU_NONE)
 	{
@@ -383,196 +321,57 @@ static int MenuBrowseDevices()
 static int MenuSettings()
 {
 	int menu = MENU_NONE;
+	bool reset = false;
+	bool overlay = false;
 
-	GuiText titleTxt("Settings", 28, (PixelColor){255, 255, 255, 255});
-	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	titleTxt.setPosition(50,50);
-
-	GuiImageData btnOutline(button_png);
-	GuiImageData btnOutlineOver(button_over_png);
-	GuiImageData btnLargeOutline(button_large_png);
-	GuiImageData btnLargeOutlineOver(button_large_over_png);
-
-	GuiTrigger trigA;
-	trigA.setPrimaryTrigger();
-
-	GuiText fileBtnTxt("File Browser", 22, (PixelColor){0, 0, 0, 255});
-	fileBtnTxt.setWrap(true, btnLargeOutline.getWidth()-30);
-	GuiImage fileBtnImg(&btnLargeOutline);
-	GuiImage fileBtnImgOver(&btnLargeOutlineOver);
-	GuiButton fileBtn(btnLargeOutline.getWidth(), btnLargeOutline.getHeight());
-	fileBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	fileBtn.setPosition(50, 120);
-	fileBtn.setLabel(&fileBtnTxt);
-	fileBtn.setImage(&fileBtnImg);
-	fileBtn.setImageOver(&fileBtnImgOver);
-	fileBtn.setTrigger(&trigA);
-	fileBtn.setEffectGrow();
-
-	GuiText shapesBtnTxt("Shapes", 22, (PixelColor){0, 0, 0, 255});
-	shapesBtnTxt.setWrap(true, btnLargeOutline.getWidth()-30);
-	GuiImage shapesBtnImg(&btnLargeOutline);
-	GuiImage shapesBtnImgOver(&btnLargeOutlineOver);
-	GuiButton shapesBtn(btnLargeOutline.getWidth(), btnLargeOutline.getHeight());
-	shapesBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	shapesBtn.setPosition(0, 120);
-	shapesBtn.setLabel(&shapesBtnTxt);
-	shapesBtn.setImage(&shapesBtnImg);
-	shapesBtn.setImageOver(&shapesBtnImgOver);
-	shapesBtn.setTrigger(&trigA);
-	shapesBtn.setEffectGrow();
-
-	GuiText savingBtnTxt1("Saving", 22, (PixelColor){0, 0, 0, 255});
-	GuiText savingBtnTxt2("&", 18, (PixelColor){0, 0, 0, 255});
-	GuiText savingBtnTxt3("Loading", 22, (PixelColor){0, 0, 0, 255});
-	savingBtnTxt1.setPosition(0, -20);
-	savingBtnTxt3.setPosition(0, +20);
-	GuiImage savingBtnImg(&btnLargeOutline);
-	GuiImage savingBtnImgOver(&btnLargeOutlineOver);
-	GuiButton savingBtn(btnLargeOutline.getWidth(), btnLargeOutline.getHeight());
-	savingBtn.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	savingBtn.setPosition(-50, 120);
-	savingBtn.setLabel(&savingBtnTxt1, 0);
-	savingBtn.setLabel(&savingBtnTxt2, 1);
-	savingBtn.setLabel(&savingBtnTxt3, 2);
-	savingBtn.setImage(&savingBtnImg);
-	savingBtn.setImageOver(&savingBtnImgOver);
-	savingBtn.setTrigger(&trigA);
-	savingBtn.setEffectGrow();
-
+	UiScope ui;
+	auto tile = [&](const char * text, std::function<void()> fn) -> GuiTextButton& {
+		return ui.button(text).size(180, 84).onClick(fn);
+	};
 
 #ifdef __WIIU__
-	char menuLabel[20] = "Wii U Overlay";
+	const char * menuLabel = "Wii U Overlay";
 #else
-	char menuLabel[20] = "Menu";
+	const char * menuLabel = "Menu";
 #endif
-	GuiText menuBtnTxt(menuLabel, 22, (PixelColor){0, 0, 0, 255});
-	menuBtnTxt.setWrap(true, btnLargeOutline.getWidth()-30);
-	GuiImage menuBtnImg(&btnLargeOutline);
-	GuiImage menuBtnImgOver(&btnLargeOutlineOver);
-	GuiButton menuBtn(btnLargeOutline.getWidth(), btnLargeOutline.getHeight());
-	menuBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	menuBtn.setPosition(50, 250);
-	menuBtn.setLabel(&menuBtnTxt);
-	menuBtn.setImage(&menuBtnImg);
-	menuBtn.setImageOver(&menuBtnImgOver);
-	menuBtn.setTrigger(&trigA);
-	menuBtn.setEffectGrow();
 
-	GuiText layoutBtnTxt("Layout", 22, (PixelColor){0, 0, 0, 255});
-	layoutBtnTxt.setWrap(true, btnLargeOutline.getWidth()-30);
-	GuiImage layoutBtnImg(&btnLargeOutline);
-	GuiImage layoutBtnImgOver(&btnLargeOutlineOver);
-	GuiButton layoutBtn(btnLargeOutline.getWidth(), btnLargeOutline.getHeight());
-	layoutBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	layoutBtn.setPosition(0, 250);
-	layoutBtn.setLabel(&layoutBtnTxt);
-	layoutBtn.setImage(&layoutBtnImg);
-	layoutBtn.setImageOver(&layoutBtnImgOver);
-	layoutBtn.setTrigger(&trigA);
-	layoutBtn.setEffectGrow();
+	GuiColumn& page = ui.column();
+	page.size(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
+	page.pad(40, 28).align(LAYOUT_ALIGN::CENTRE);
+	page.add(ui.label("Settings").fontSize(32));
+	page.addSpace();
+	page.add(ui.grid(3).gap(16)
+		.add(tile("File Browser", [&]{ menu = MENU_BROWSE_DEVICES; }))
+		.add(tile("Shapes", [&]{ menu = MENU_SHAPES; }))
+		.add(tile("Saving & Loading", [&]{ menu = MENU_SETTINGS_FILE; }))
+		.add(tile(menuLabel, [&]{ overlay = true; }))
+		.add(tile("Layout", [&]{ menu = MENU_LAYOUT; }))
+		.add(tile("Network", [&]{ menu = MENU_SETTINGS_NETWORK; })));
+	page.addSpace();
+	page.add(ui.row().gap(24)
+		.add(ui.button("Exit").size(200, 48).onClick([&]{ menu = MENU_EXIT; platform->triggerExit(); }))
+		.add(ui.button("Reset Settings").size(200, 48).onClick([&]{ reset = true; })));
 
-	GuiText networkBtnTxt("Network", 22, (PixelColor){0, 0, 0, 255});
-	networkBtnTxt.setWrap(true, btnLargeOutline.getWidth()-30);
-	GuiImage networkBtnImg(&btnLargeOutline);
-	GuiImage networkBtnImgOver(&btnLargeOutlineOver);
-	GuiButton networkBtn(btnLargeOutline.getWidth(), btnLargeOutline.getHeight());
-	networkBtn.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	networkBtn.setPosition(-50, 250);
-	networkBtn.setLabel(&networkBtnTxt);
-	networkBtn.setImage(&networkBtnImg);
-	networkBtn.setImageOver(&networkBtnImgOver);
-	networkBtn.setTrigger(&trigA);
-	networkBtn.setEffectGrow();
-
-	GuiText exitBtnTxt("Exit", 22, (PixelColor){0, 0, 0, 255});
-	GuiImage exitBtnImg(&btnOutline);
-	GuiImage exitBtnImgOver(&btnOutlineOver);
-	GuiButton exitBtn(btnOutline.getWidth(), btnOutline.getHeight());
-	exitBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	exitBtn.setPosition(100, -35);
-	exitBtn.setLabel(&exitBtnTxt);
-	exitBtn.setImage(&exitBtnImg);
-	exitBtn.setImageOver(&exitBtnImgOver);
-	exitBtn.setTrigger(&trigA);
-	exitBtn.setEffectGrow();
-
-	GuiText resetBtnTxt("Reset Settings", 22, (PixelColor){0, 0, 0, 255});
-	GuiImage resetBtnImg(&btnOutline);
-	GuiImage resetBtnImgOver(&btnOutlineOver);
-	GuiButton resetBtn(btnOutline.getWidth(), btnOutline.getHeight());
-	resetBtn.setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-	resetBtn.setPosition(-100, -35);
-	resetBtn.setLabel(&resetBtnTxt);
-	resetBtn.setImage(&resetBtnImg);
-	resetBtn.setImageOver(&resetBtnImgOver);
-	resetBtn.setTrigger(&trigA);
-	resetBtn.setEffectGrow();
-
-	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
-	w.append(&titleTxt);
-	w.append(&fileBtn);
-	w.append(&shapesBtn);
-	w.append(&savingBtn);
-	w.append(&menuBtn);
-	w.append(&layoutBtn);
-	w.append(&networkBtn);
-	w.append(&exitBtn);
-	w.append(&resetBtn);
-
-	mainWindow->appendWithAutoRemove(&w);
+	mainWindow->appendWithAutoRemove(&page);
 
 	while(menu == MENU_NONE)
 	{
 		if(!UpdateGui()) return MENU_EXIT;
 
-		if(fileBtn.getState() == STATE::CLICKED)
+		if(overlay)
 		{
-			menu = MENU_BROWSE_DEVICES;
-		}
-		else if(shapesBtn.getState() == STATE::CLICKED)
-		{
-			menu = MENU_SHAPES;
-		}
-		else if(savingBtn.getState() == STATE::CLICKED)
-		{
-			menu = MENU_SETTINGS_FILE;
-		}
-		else if(menuBtn.getState() == STATE::CLICKED)
-		{
-			#ifdef __WIIU__
+			overlay = false;
+#ifdef __WIIU__
 			static_cast<WutInputDriver*>(platform->getInput())->openHomeButtonOverlay();
-			menuBtn.resetState();
-			#else
+#else
 			menu = MENU_SETTINGS_FILE;
-			#endif
+#endif
 		}
-		else if(layoutBtn.getState() == STATE::CLICKED)
+		if(reset)
 		{
-			menu = MENU_LAYOUT;
-		}
-		else if(networkBtn.getState() == STATE::CLICKED)
-		{
-			menu = MENU_SETTINGS_NETWORK;
-		}
-		else if(exitBtn.getState() == STATE::CLICKED)
-		{
-			menu = MENU_EXIT;
-			platform->triggerExit();
-		}
-		else if(resetBtn.getState() == STATE::CLICKED)
-		{
-			resetBtn.resetState();
-
-			int choice = WindowPrompt(
-				"Reset Settings",
-				"Are you sure that you want to reset your settings?",
-				"Yes",
-				"No");
-			if(choice == 1)
-			{
-				// reset settings
-			}
+			reset = false;
+			if(WindowPrompt("Reset Settings", "Are you sure that you want to reset your settings?", "Yes", "No") == 1)
+				DefaultSettings();
 		}
 	}
 
@@ -585,9 +384,6 @@ static int MenuSettings()
 static int MenuShapes()
 {
 	int menu = MENU_NONE;
-
-	GuiImageData btnOutline(button_png);
-	GuiImageData btnOutlineOver(button_over_png);
 
 	GuiTrigger trigA;
 	trigA.setPrimaryTrigger();
@@ -626,23 +422,15 @@ static int MenuShapes()
 	offBtn.setLabel(&offTxt);
 	offBtn.setState(STATE::DISABLED);
 
-	GuiText backBtnTxt("Go Back", 22, (PixelColor){0, 0, 0, 255});
-	GuiImage backBtnImg(&btnOutline);
-	GuiImage backBtnImgOver(&btnOutlineOver);
-	GuiButton backBtn(btnOutline.getWidth(), btnOutline.getHeight());
-	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	backBtn.setPosition(30, -35);
-	backBtn.setLabel(&backBtnTxt);
-	backBtn.setImage(&backBtnImg);
-	backBtn.setImageOver(&backBtnImgOver);
-	backBtn.setTrigger(&trigA);
-	backBtn.setEffectGrow();
+	UiScope ui;
+	GuiTrigger trigB;
+	trigB.setSecondaryTrigger();
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 	w.append(&shapes);
 	w.append(&liveBtn);
 	w.append(&offBtn);
-	w.append(&backBtn);
+	GuiButton& backBtn = AddBackButton(ui, w, &trigB);
 
 	mainWindow->appendWithAutoRemove(&w);
 
@@ -763,40 +551,21 @@ static int MenuSettingsFile()
 	sprintf(options.name[i++], "Auto Save");
 	options.length = i;
 
-	GuiText titleTxt("Settings - Saving & Loading", 28, (PixelColor){255, 255, 255, 255});
-	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	titleTxt.setPosition(50,50);
-
-	GuiImageData btnOutline(button_png);
-	GuiImageData btnOutlineOver(button_over_png);
-
-	GuiTrigger trigA, trigB;
-	trigA.setPrimaryTrigger();
+	UiScope ui;
+	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	GuiText backBtnTxt("Go Back", 22, (PixelColor){0, 0, 0, 255});
-	GuiImage backBtnImg(&btnOutline);
-	GuiImage backBtnImgOver(&btnOutlineOver);
-	GuiButton backBtn(btnOutline.getWidth(), btnOutline.getHeight());
-	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	backBtn.setPosition(100, -35);
-	backBtn.setLabel(&backBtnTxt);
-	backBtn.setImage(&backBtnImg);
-	backBtn.setImageOver(&backBtnImgOver);
-	backBtn.setTrigger(&trigA);
-	backBtn.setTrigger(&trigB);
-	backBtn.setEffectGrow();
+	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
+	AddTitle(ui, w, "Saving & Loading");
+	GuiButton& backBtn = AddBackButton(ui, w, &trigB);
 
 	GuiOptionBrowser optionBrowser(552, 248, &options);
-	optionBrowser.setPosition(0, 108);
+	optionBrowser.setPosition(0, 96);
 	optionBrowser.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
 	optionBrowser.setCol2Position(185);
 
-	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
-	w.append(&backBtn);
 	mainWindow->appendWithAutoRemove(&optionBrowser);
 	mainWindow->appendWithAutoRemove(&w);
-	mainWindow->appendWithAutoRemove(&titleTxt);
 
 	while(menu == MENU_NONE)
 	{
@@ -897,78 +666,26 @@ static int MenuSettingsNetwork()
 
 	SmbDriver * smb = platform->getFileSystem()->getSmb();
 
-	GuiText titleTxt("Settings - Network Share", 28, (PixelColor){255, 255, 255, 255});
-	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	titleTxt.setPosition(50,50);
-
-	char shareLine[256];
-	snprintf(shareLine, sizeof(shareLine), "Share: \\\\%s\\%s", Settings.Smb.host, Settings.Smb.share);
-	GuiText shareTxt(shareLine, 20, (PixelColor){255, 255, 255, 255});
-	shareTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	shareTxt.setPosition(50,110);
-	
-	char userLine[128];
-	snprintf(userLine, sizeof(userLine), "User: %s", Settings.Smb.user);
-	GuiText userTxt(userLine, 20, (PixelColor){255, 255, 255, 255});
-	userTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	userTxt.setPosition(50,145);
-
-	GuiText statusTxt("", 22, (PixelColor){255, 255, 255, 255});
-	statusTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	statusTxt.setPosition(50,180);
-
-	GuiImageData btnOutline(button_png);
-	GuiImageData btnOutlineOver(button_over_png);
-
-	GuiTrigger trigA, trigB;
-	trigA.setPrimaryTrigger();
+	UiScope ui;
+	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	GuiText connectBtnTxt("Connect", 22, (PixelColor){0, 0, 0, 255});
-	GuiImage connectBtnImg(&btnOutline);
-	GuiImage connectBtnImgOver(&btnOutlineOver);
-	GuiButton connectBtn(btnOutline.getWidth(), btnOutline.getHeight());
-	connectBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	connectBtn.setPosition(50, 220);
-	connectBtn.setLabel(&connectBtnTxt);
-	connectBtn.setImage(&connectBtnImg);
-	connectBtn.setImageOver(&connectBtnImgOver);
-	connectBtn.setTrigger(&trigA);
-	connectBtn.setEffectGrow();
-
-	GuiText disconnectBtnTxt("Disconnect", 22, (PixelColor){0, 0, 0, 255});
-	GuiImage disconnectBtnImg(&btnOutline);
-	GuiImage disconnectBtnImgOver(&btnOutlineOver);
-	GuiButton disconnectBtn(btnOutline.getWidth(), btnOutline.getHeight());
-	disconnectBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	disconnectBtn.setPosition(250, 220);
-	disconnectBtn.setLabel(&disconnectBtnTxt);
-	disconnectBtn.setImage(&disconnectBtnImg);
-	disconnectBtn.setImageOver(&disconnectBtnImgOver);
-	disconnectBtn.setTrigger(&trigA);
-	disconnectBtn.setEffectGrow();
-
-	GuiText backBtnTxt("Go Back", 22, (PixelColor){0, 0, 0, 255});
-	GuiImage backBtnImg(&btnOutline);
-	GuiImage backBtnImgOver(&btnOutlineOver);
-	GuiButton backBtn(btnOutline.getWidth(), btnOutline.getHeight());
-	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	backBtn.setPosition(100, -35);
-	backBtn.setLabel(&backBtnTxt);
-	backBtn.setImage(&backBtnImg);
-	backBtn.setImageOver(&backBtnImgOver);
-	backBtn.setTrigger(&trigA);
-	backBtn.setTrigger(&trigB);
-	backBtn.setEffectGrow();
-
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
-	w.append(&titleTxt);
-	w.append(&shareTxt);
-	w.append(&userTxt);
-	w.append(&statusTxt);
-	w.append(&connectBtn);
-	w.append(&disconnectBtn);
-	w.append(&backBtn);
+	AddTitle(ui, w, "Network Share");
+	GuiButton& backBtn = AddBackButton(ui, w, &trigB);
+
+	GuiColumn& info = ui.column();
+	info.gap(14);
+	info.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+	info.setPosition(40, 96);
+	GuiLabel& statusTxt = ui.label("Status: Not connected").fontSize(22).accent();
+	GuiTextButton& connectBtn = ui.button("Connect").size(180, 48);
+	GuiTextButton& disconnectBtn = ui.button("Disconnect").size(180, 48);
+	info.add(ui.label(GuiFormat("Share: \\\\%s\\%s", Settings.Smb.host, Settings.Smb.share).c_str()).fontSize(20));
+	info.add(ui.label(GuiFormat("User: %s", Settings.Smb.user).c_str()).fontSize(20));
+	info.add(statusTxt);
+	info.add(ui.row().gap(20).add(connectBtn).add(disconnectBtn));
+	w.append(&info);
 	mainWindow->appendWithAutoRemove(&w);
 
 	bool firstRun = true;
@@ -1033,7 +750,7 @@ void MainMenu(int menu)
 
 	mainWindow = new GuiWindow(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 
-	bgImg = new GuiImage(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight(), (PixelColor){50, 50, 50, 255});
+	bgImg = new GuiImage(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight(), GuiTheme::current().background);
 	bgImg->setStripe(30);
 	mainWindow->append(bgImg);
 

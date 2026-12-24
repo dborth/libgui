@@ -56,7 +56,7 @@ class GuiOptionBrowser : public GuiElement
 		int optionIndex[OPTION_PAGESIZE];
 		GuiButton * optionBtn[OPTION_PAGESIZE];
 		GuiText * optionTxt[OPTION_PAGESIZE];
-		GuiImage * optionBg[OPTION_PAGESIZE];
+		GuiShape * optionBg[OPTION_PAGESIZE];
 
 		int selectedItem;
 		int listOffset;
@@ -65,20 +65,12 @@ class GuiOptionBrowser : public GuiElement
 		GuiButton * arrowUpBtn;
 		GuiButton * arrowDownBtn;
 
-		GuiImage * bgOptionsImg;
-		GuiImage * scrollbarImg;
-		GuiImage * arrowDownImg;
-		GuiImage * arrowDownOverImg;
-		GuiImage * arrowUpImg;
-		GuiImage * arrowUpOverImg;
-
-		GuiImageData * bgOptions;
-		GuiImageData * bgOptionsEntry;
-		GuiImageData * scrollbar;
-		GuiImageData * arrowDown;
-		GuiImageData * arrowDownOver;
-		GuiImageData * arrowUp;
-		GuiImageData * arrowUpOver;
+		GuiShape * bgShape;
+		GuiShape * scrollTrack;
+		GuiShape * arrowUpShape;
+		GuiShape * arrowDownShape;
+		GuiShape * arrowUpIcon;
+		GuiShape * arrowDownIcon;
 
 		GuiTrigger * trigA;
 

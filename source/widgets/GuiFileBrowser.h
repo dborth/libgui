@@ -31,32 +31,21 @@ class GuiFileBrowser : public GuiElement
 	protected:
 		//!\cond INTERNAL
 		GuiText * fileListText[FILE_PAGESIZE];
-		GuiImage * fileListBg[FILE_PAGESIZE];
+		GuiShape * fileListBg[FILE_PAGESIZE];
 		GuiImage * fileListFolder[FILE_PAGESIZE];
 
 		GuiButton * arrowUpBtn;
 		GuiButton * arrowDownBtn;
 		GuiButton * scrollbarBoxBtn;
 
-		GuiImage * bgFileSelectionImg;
-		GuiImage * scrollbarImg;
-		GuiImage * arrowDownImg;
-		GuiImage * arrowDownOverImg;
-		GuiImage * arrowUpImg;
-		GuiImage * arrowUpOverImg;
-		GuiImage * scrollbarBoxImg;
-		GuiImage * scrollbarBoxOverImg;
-
-		GuiImageData * bgFileSelection;
-		GuiImageData * bgFileSelectionEntry;
+		GuiShape * bgShape;
+		GuiShape * scrollTrack;
+		GuiShape * arrowUpShape;
+		GuiShape * arrowDownShape;
+		GuiShape * arrowUpIcon;
+		GuiShape * arrowDownIcon;
+		GuiShape * scrollbarBox;
 		GuiImageData * fileFolder;
-		GuiImageData * scrollbar;
-		GuiImageData * arrowDown;
-		GuiImageData * arrowDownOver;
-		GuiImageData * arrowUp;
-		GuiImageData * arrowUpOver;
-		GuiImageData * scrollbarBox;
-		GuiImageData * scrollbarBoxOver;
 
 		GuiTrigger * trigA;
 		GuiTrigger * trigHeldA;

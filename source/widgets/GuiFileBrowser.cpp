@@ -25,37 +25,35 @@ GuiFileBrowser::GuiFileBrowser(int w, int h)
 	trigHeldA = new GuiTrigger;
 	trigHeldA->setHeldTrigger(-1, INPUT_BTN_A);
 
-	bgFileSelection = new GuiImageData(bg_file_selection_png);
-	bgFileSelectionImg = new GuiImage(bgFileSelection);
-	bgFileSelectionImg->setParent(this);
-	bgFileSelectionImg->setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
-
-	bgFileSelectionEntry = new GuiImageData(bg_file_selection_entry_png);
 	fileFolder = new GuiImageData(folder_png);
 
-	scrollbar = new GuiImageData(scrollbar_png);
-	scrollbarImg = new GuiImage(scrollbar);
-	scrollbarImg->setParent(this);
-	scrollbarImg->setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	scrollbarImg->setPosition(0, 30);
+	bgShape = new GuiShape(508, h);
+	bgShape->setStyle(GuiTheme::current().panelStyle());
+	bgShape->setParent(this);
+	bgShape->setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
 
-	arrowDown = new GuiImageData(scrollbar_arrowdown_png);
-	arrowDownImg = new GuiImage(arrowDown);
-	arrowDownOver = new GuiImageData(scrollbar_arrowdown_over_png);
-	arrowDownOverImg = new GuiImage(arrowDownOver);
-	arrowUp = new GuiImageData(scrollbar_arrowup_png);
-	arrowUpImg = new GuiImage(arrowUp);
-	arrowUpOver = new GuiImageData(scrollbar_arrowup_over_png);
-	arrowUpOverImg = new GuiImage(arrowUpOver);
-	scrollbarBox = new GuiImageData(scrollbar_box_png);
-	scrollbarBoxImg = new GuiImage(scrollbarBox);
-	scrollbarBoxOver = new GuiImageData(scrollbar_box_over_png);
-	scrollbarBoxOverImg = new GuiImage(scrollbarBoxOver);
+	const GuiTheme& theme = GuiTheme::current();
+	arrowUpShape = new GuiShape(40, 40);
+	arrowDownShape = new GuiShape(40, 40);
+	arrowUpShape->setStyle(theme.cardStyle());
+	arrowDownShape->setStyle(theme.cardStyle());
+	arrowUpIcon = new GuiShape(16, 10);
+	arrowDownIcon = new GuiShape(16, 10);
+	arrowUpIcon->setArrow(SHAPE::TRIANGLE_UP, theme.text, theme.accent);
+	arrowDownIcon->setArrow(SHAPE::TRIANGLE_DOWN, theme.text, theme.accent);
+	arrowUpIcon->setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
+	arrowDownIcon->setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
 
-	arrowUpBtn = new GuiButton(arrowUpImg->getWidth(), arrowUpImg->getHeight());
+	scrollTrack = new GuiShape(12, h - 96);
+	scrollTrack->setStyle(theme.panelStyle());
+	scrollTrack->setParent(this);
+	scrollTrack->setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
+	scrollTrack->setPosition(-14, 48);
+
+	arrowUpBtn = new GuiButton(40, 40);
 	arrowUpBtn->setParent(this);
-	arrowUpBtn->setImage(arrowUpImg);
-	arrowUpBtn->setImageOver(arrowUpOverImg);
+	arrowUpBtn->setImage(arrowUpShape);
+	arrowUpBtn->setIcon(arrowUpIcon);
 	arrowUpBtn->setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
 	arrowUpBtn->setPosition(0, -2);
 	arrowUpBtn->setSelectable(false);
@@ -63,20 +61,23 @@ GuiFileBrowser::GuiFileBrowser(int w, int h)
 	arrowUpBtn->setHoldable(true);
 	arrowUpBtn->setTrigger(trigHeldA);
 
-	arrowDownBtn = new GuiButton(arrowDownImg->getWidth(), arrowDownImg->getHeight());
+	arrowDownBtn = new GuiButton(40, 40);
 	arrowDownBtn->setParent(this);
-	arrowDownBtn->setImage(arrowDownImg);
-	arrowDownBtn->setImageOver(arrowDownOverImg);
+	arrowDownBtn->setImage(arrowDownShape);
+	arrowDownBtn->setIcon(arrowDownIcon);
 	arrowDownBtn->setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
 	arrowDownBtn->setSelectable(false);
 	arrowDownBtn->setClickable(false);
 	arrowDownBtn->setHoldable(true);
 	arrowDownBtn->setTrigger(trigHeldA);
 
-	scrollbarBoxBtn = new GuiButton(scrollbarBoxImg->getWidth(), scrollbarBoxImg->getHeight());
+	scrollbarBox = new GuiShape(16, 44);
+	scrollbarBox->setCapsule();
+	scrollbarBox->setStyle(theme.buttonStyle());
+	scrollbarBox->setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
+	scrollbarBoxBtn = new GuiButton(40, 44);
 	scrollbarBoxBtn->setParent(this);
-	scrollbarBoxBtn->setImage(scrollbarBoxImg);
-	scrollbarBoxBtn->setImageOver(scrollbarBoxOverImg);
+	scrollbarBoxBtn->setImage(scrollbarBox);
 	scrollbarBoxBtn->setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
 	scrollbarBoxBtn->setMinY(0);
 	scrollbarBoxBtn->setMaxY(130);
@@ -87,17 +88,18 @@ GuiFileBrowser::GuiFileBrowser(int w, int h)
 
 	for(int i=0; i<FILE_PAGESIZE; ++i)
 	{
-		fileListText[i] = new GuiText(nullptr, 18, (PixelColor){0, 0, 0, 0xff});
+		fileListText[i] = new GuiText(nullptr, 18, GuiTheme::current().text);
 		fileListText[i]->setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
-		fileListText[i]->setMaxWidth(512);
+		fileListText[i]->setMaxWidth(490);
 
-		fileListBg[i] = new GuiImage(bgFileSelectionEntry);
+		fileListBg[i] = new GuiShape(500, 30);
+		fileListBg[i]->setStyle(GuiTheme::current().rowStyle());
 		fileListFolder[i] = new GuiImage(fileFolder);
 
-		fileList[i] = new GuiButton(512, 30);
+		fileList[i] = new GuiButton(500, 30);
 		fileList[i]->setParent(this);
 		fileList[i]->setLabel(fileListText[i]);
-		fileList[i]->setImageOver(fileListBg[i]);
+		fileList[i]->setImage(fileListBg[i]);
 		fileList[i]->setPosition(2,30*i+3);
 		fileList[i]->setTrigger(trigA);
 		fileList[i]->setSoundOver(nullptr); // rows click, but are silent on hover
@@ -110,25 +112,14 @@ GuiFileBrowser::~GuiFileBrowser()
 	delete arrowDownBtn;
 	delete scrollbarBoxBtn;
 
-	delete bgFileSelectionImg;
-	delete scrollbarImg;
-	delete arrowDownImg;
-	delete arrowDownOverImg;
-	delete arrowUpImg;
-	delete arrowUpOverImg;
-	delete scrollbarBoxImg;
-	delete scrollbarBoxOverImg;
-
-	delete bgFileSelection;
-	delete bgFileSelectionEntry;
-	delete fileFolder;
-	delete scrollbar;
-	delete arrowDown;
-	delete arrowDownOver;
-	delete arrowUp;
-	delete arrowUpOver;
+	delete bgShape;
+	delete scrollTrack;
+	delete arrowUpShape;
+	delete arrowDownShape;
+	delete arrowUpIcon;
+	delete arrowDownIcon;
 	delete scrollbarBox;
-	delete scrollbarBoxOver;
+	delete fileFolder;
 
 	delete trigHeldA;
 	delete trigA;
@@ -186,14 +177,14 @@ void GuiFileBrowser::draw()
 	if(!this->isVisible())
 		return;
 
-	bgFileSelectionImg->draw();
+	bgShape->draw();
 
 	for(uint32_t i=0; i<FILE_PAGESIZE; ++i)
 	{
 		fileList[i]->draw();
 	}
 
-	scrollbarImg->draw();
+	scrollTrack->draw();
 	arrowUpBtn->draw();
 	arrowDownBtn->draw();
 	scrollbarBoxBtn->draw();
