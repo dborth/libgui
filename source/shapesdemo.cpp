@@ -17,59 +17,64 @@ GuiShapesDemo::GuiShapesDemo() :
 {
 	setSize(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 
+	// laid out for a 640 wide canvas: x positions and box widths scale to the real one
+	const float sx = platform->getVideo()->getScreenWidth() / 640.0f;
+	auto wide = [sx](GuiRect r) { r.x *= sx; r.w *= sx; return r; };
+
 	const PixelColor panel = rgb(28, 35, 48), edge = rgb(43, 54, 71), line = rgb(74, 90, 115);
 	const PixelColor accent = rgb(255, 179, 71), teal = rgb(63, 208, 176), ink = rgb(232, 237, 244);
 	const GuiFill cardFill = GuiFill::linear(rgb(36, 46, 64), panel, 90);
 
 	// a card and a selected card (glow plus accent outline)
-	GuiRect c1 = { 24, 24, 180, 90 };
+	GuiRect c1 = wide({ 24, 24, 180, 90 });
 	mesh.addShadow(c1, GuiCorners(12), 14, 0, 0, 4, rgb(0, 0, 0, 150));
 	mesh.addRoundRect(c1, GuiCorners(12), cardFill);
 	mesh.strokeRoundRect(c1, GuiCorners(12), 2, STROKE::INSIDE, GuiFill::solid(edge));
-	GuiRect c2 = { 224, 24, 180, 90 };
+	GuiRect c2 = wide({ 224, 24, 180, 90 });
 	mesh.addShadow(c2, GuiCorners(12), 16, 2, 0, 0, rgb(255, 179, 71, 110));
 	mesh.addRoundRect(c2, GuiCorners(12), cardFill);
 	mesh.strokeRoundRect(c2, GuiCorners(12), 2, STROKE::INSIDE, GuiFill::solid(accent));
 
 	// capsule buttons, resting and highlighted
-	GuiRect b1 = { 424, 24, 190, 40 };
+	GuiRect b1 = wide({ 424, 24, 190, 40 });
 	mesh.addRoundRect(b1, GuiCorners(20), GuiFill::linear(line, edge, 90));
 	mesh.strokeRoundRect(b1, GuiCorners(20), 2, STROKE::INSIDE, GuiFill::solid(line));
-	GuiRect b2 = { 424, 74, 190, 40 };
+	GuiRect b2 = wide({ 424, 74, 190, 40 });
 	mesh.addRoundRect(b2, GuiCorners(20), GuiFill::linear(rgb(255, 200, 110), rgb(255, 150, 40), 90));
 	mesh.strokeRoundRect(b2, GuiCorners(20), 2, STROKE::INSIDE, GuiFill::solid(rgb(255, 220, 160)));
 
 	// a tab (mixed corner radii), a progress bar, and round buttons
-	GuiRect tab = { 24, 140, 120, 36 };
+	GuiRect tab = wide({ 24, 140, 120, 36 });
 	mesh.addRoundRect(tab, GuiCorners(12, 12, 0, 0), GuiFill::solid(panel));
 	mesh.strokeRoundRect(tab, GuiCorners(12, 12, 0, 0), 2, STROKE::INSIDE, GuiFill::solid(line));
-	GuiRect bar = { 164, 150, 140, 12 };
+	GuiRect bar = wide({ 164, 150, 140, 12 });
 	mesh.addRoundRect(bar, GuiCorners(6), GuiFill::solid(edge));
-	GuiRect barFill = { 164, 150, 98, 12 };
+	GuiRect barFill = wide({ 164, 150, 98, 12 });
 	mesh.addRoundRect(barFill, GuiCorners(6), GuiFill::linear(teal, rgb(40, 150, 130), 0));
 	for(int i = 0; i < 5; i++)
 	{
 		float s = 14.0f + i * 8.0f;
-		GuiRect q = { 330.0f + i * 56.0f - s / 2, 158.0f - s / 2, s, s };
+		GuiRect q = { (330.0f + i * 56.0f) * sx - s / 2, 158.0f - s / 2, s, s };
 		mesh.addEllipse(q, GuiFill::solid(panel));
 		mesh.strokeEllipse(q, 2, STROKE::INSIDE, GuiFill::solid(i == 2 ? teal : line));
 	}
 
 	// progress rings, a polygon, a chevron, and lines down to half a pixel
-	mesh.strokeArc({ 60, 250 }, 30, -90, 270, 8, edge);
-	mesh.strokeArc({ 60, 250 }, 30, -90, 210, 8, teal);
-	mesh.strokeArc({ 150, 250 }, 30, 0, 360, 1.0f, line);
-	std::vector<GuiPoint> tri = { { 220, 280 }, { 260, 280 }, { 240, 222 } };
+	mesh.strokeArc({ 60 * sx, 250 }, 30, -90, 270, 8, edge);
+	mesh.strokeArc({ 60 * sx, 250 }, 30, -90, 210, 8, teal);
+	mesh.strokeArc({ 150 * sx, 250 }, 30, 0, 360, 1.0f, line);
+	const float tx = 240 * (sx - 1), cx = 320 * (sx - 1);	// move the polygons without distorting them
+	std::vector<GuiPoint> tri = { { 220 + tx, 280 }, { 260 + tx, 280 }, { 240 + tx, 222 } };
 	mesh.addPolygon(tri, GuiFill::solid(accent));
-	std::vector<GuiPoint> chev = { { 290, 222 }, { 330, 222 }, { 350, 250 }, { 330, 278 }, { 290, 278 }, { 310, 250 } };
+	std::vector<GuiPoint> chev = { { 290 + cx, 222 }, { 330 + cx, 222 }, { 350 + cx, 250 }, { 330 + cx, 278 }, { 290 + cx, 278 }, { 310 + cx, 250 } };
 	mesh.addPolygon(chev, GuiFill::linear(teal, rgb(40, 120, 200), 0));
 	mesh.strokePolygon(chev, 2, STROKE::OUTSIDE, GuiFill::solid(ink));
-	mesh.addLine({ 380, 230 }, { 470, 270 }, 3, GuiFill::solid(ink));
-	mesh.addLine({ 380, 270 }, { 470, 230 }, 1, GuiFill::solid(ink));
-	mesh.addLine({ 380, 250 }, { 470, 250 }, 0.5f, GuiFill::solid(ink));
+	mesh.addLine({ 380 * sx, 230 }, { 470 * sx, 270 }, 3, GuiFill::solid(ink));
+	mesh.addLine({ 380 * sx, 270 }, { 470 * sx, 230 }, 1, GuiFill::solid(ink));
+	mesh.addLine({ 380 * sx, 250 }, { 470 * sx, 250 }, 0.5f, GuiFill::solid(ink));
 
 	// a controller built from the same few blocks
-	const float ox = 300, oy = 300;
+	const float ox = 194 + (platform->getVideo()->getScreenWidth() - 194 - 320) / 2.0f - 10, oy = 300;
 	GuiRect body = { ox + 10, oy + 34, 310, 120 };
 	mesh.addShadow(body, GuiCorners(60), 18, 0, 0, 6, rgb(0, 0, 0, 160));
 	mesh.addRoundRect(body, GuiCorners(60), GuiFill::linear(rgb(52, 64, 86), rgb(30, 38, 52), 90));

@@ -54,10 +54,13 @@ GuiControllerDemo::GuiControllerDemo(GuiTrigger * trigger) :
 {
 	ui.setTrigger(trigger);
 	const GuiTheme& t = ui.theme();
-	const int sideW = 164;
-	const int groupW = 145;
+	const int sw = platform->getVideo()->getScreenWidth();
+	const int barW = sw - 16;
+	const int groupW = (barW - 3 * ((int)t.spacing + 4)) / 4;
 
 	view = &ui.make<ControllerView>(ProControllerLayout(), 0.68f);
+	// the side lists take whatever width the controller leaves
+	const int sideW = (barW - view->getWidth() - 8) / 2;
 
 	// the controller in the middle, shoulder and system controls listed beside it
 	GuiLayout& left = ui.column().gap(4).align(LAYOUT_ALIGN::END).pad(0, 14, 0, 0)
@@ -99,15 +102,19 @@ GuiControllerDemo::GuiControllerDemo(GuiTrigger * trigger) :
 	backBtn = &back;
 
 	this->gap(8);
+	this->size(sw, platform->getVideo()->getScreenHeight());
+	this->pad(8, 6);
 	this->add(ui.row().gap(4).add(left).add(*view).add(right));
+	this->addSpace();
 	this->add(groups);
-	this->add(ui.card().selectable(false).style(t.barStyle()).size(624, 0).pad(10, 6)
-		.add(ui.row().size(604, 0).align(LAYOUT_ALIGN::CENTRE)
+	this->addSpace();
+	this->add(ui.card().selectable(false).style(t.barStyle()).size(barW, 0).pad(10, 6)
+		.add(ui.row().size(barW - 20, 0).align(LAYOUT_ALIGN::CENTRE)
 			.add(ui.label().bind([this](UiText& t){ t.set(status.c_str()); }).fontSize(15).muted())
 			.addSpace()
 			.add(back)));
 
 	this->setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	this->setPosition(8, 6);
+	this->setPosition(0, 0);
 	ui.attachTo(*this);
 }

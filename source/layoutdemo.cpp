@@ -34,11 +34,13 @@ int GuiLayoutDemo::battery(int n) const
 // One player's card. Selecting it (pointer or D-pad) lights it up; clicking it runs onClick.
 GuiCard& GuiLayoutDemo::playerCard(int n)
 {
-	return ui.card().size(592, 0)
+	const int cw = platform->getVideo()->getScreenWidth() - 48;
+
+	return ui.card().size(cw, 0)
 		.onFocus([this, n]{ focused = n; status = GuiFormat("Selected player %d", n + 1); })
 		.onClick([this, n]{ status = GuiFormat("Opened player %d", n + 1); })
 		.add(ui.column().gap(ui.theme().spacing)
-			.add(ui.row().size(568, 0).gap(8).align(LAYOUT_ALIGN::CENTRE)
+			.add(ui.row().size(cw - 24, 0).gap(8).align(LAYOUT_ALIGN::CENTRE)
 				.add(ui.label(n == 0 ? "P1" : "P2").fontSize(22).accent())
 				.add(ui.label(players[n].device), GuiItem().grow(1))
 				.add(ui.label().bind([this, n](UiText& t){ t.format("battery %d%%", battery(n)); }).fontSize(16).muted()))
@@ -58,45 +60,58 @@ GuiLayoutDemo::GuiLayoutDemo(GuiTrigger * trigger) :
 
 	ui.bind([this]{ frame++; });
 
+	// fill the screen: full width, with the spare height shared out between the sections
+	const int sw = platform->getVideo()->getScreenWidth();
+	const int cw = sw - 48;
+	const int bw = (cw - 2 * ((int)t.spacing + 4)) / 3;
+	this->size(sw, platform->getVideo()->getScreenHeight());
+	this->pad(24, 16);
+
 	// title on the left, scheme on the right
 	this->gap(t.spacing + 4);
-	this->add(ui.row().size(592, 0)
+	this->add(ui.row().size(cw, 0)
 		.add(ui.label("Controllers").fontSize(28))
 		.addSpace()
 		.add(ui.label().bind([this](UiText& t){ t.format("Scheme: %s", GuiSchemePopover::schemeName(scheme)); }).fontSize(18).accent()));
 
+	this->addSpace();
 	this->add(ui.column().gap(t.spacing)
 		.add(playerCard(0))
 		.add(playerCard(1)));
 
+	this->addSpace();
+
 	// four facts on a plain (non-selectable) panel
 	this->add(ui.card().selectable(false).style(t.panelStyle()).pad(14, 10)
-		.add(ui.grid(2).size(564, 0).gap(0, 6)
+		.add(ui.grid(2).size(cw - 28, 0).gap(0, 6)
 			.add(ui.label("USB keyboard: connected").fontSize(15).muted())
 			.add(ui.label("USB mouse: none").fontSize(15).muted())
 			.add(ui.label("Wiimote IR: no (Nunchuk)").fontSize(15).muted())
 			.add(ui.label("GamePad touch: n/a").fontSize(15).muted())));
 
+	this->addSpace();
+
 	// five buttons in rows of three. Identify only works once a card has been visited.
-	GuiTextButton& back = ui.button("Go Back").size(150, 44);
+	GuiTextButton& back = ui.button("Go Back").size(bw, 44);
 	backBtn = &back;
-	GuiTextButton& config = ui.button("Config").size(150, 44);
+	GuiTextButton& config = ui.button("Config").size(bw, 44);
 	configBtn = &config;
-	GuiTextButton& schemeAsk = ui.button("Scheme").size(150, 44);	// no callback: the page loop polls it and opens a GuiSchemePopover
+	GuiTextButton& schemeAsk = ui.button("Scheme").size(bw, 44);	// no callback: the page loop polls it and opens a GuiSchemePopover
 	schemeBtn = &schemeAsk;
 	this->add(ui.grid(3).gap(t.spacing + 4)
-		.add(ui.button("Test").size(150, 44).onClick([this]{ status = "Test pressed"; }))
+		.add(ui.button("Test").size(bw, 44).onClick([this]{ status = "Test pressed"; }))
 		.add(schemeAsk)
-		.add(ui.button("Reset").size(150, 44).onClick([this]{ status = "Reset pressed"; }))
-		.add(ui.button("Identify").size(150, 44)
+		.add(ui.button("Reset").size(bw, 44).onClick([this]{ status = "Reset pressed"; }))
+		.add(ui.button("Identify").size(bw, 44)
 			.onClick([this]{ status = GuiFormat("Identifying player %d", focused + 1); })
 			.enabledWhen([this]{ return focused >= 0; }))
 		.add(config)
 		.add(back));
 
+	this->addSpace();
 	this->add(ui.label().bind([this](UiText& t){ t.set(status.c_str()); }).fontSize(16).muted());
 
 	this->setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	this->setPosition(24, 16);
+	this->setPosition(0, 0);
 	ui.attachTo(*this);
 }

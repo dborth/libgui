@@ -95,6 +95,7 @@ GuiFileBrowser::GuiFileBrowser(int w, int h)
 		fileListBg[i] = new GuiShape(500, 30);
 		fileListBg[i]->setStyle(GuiTheme::current().rowStyle());
 		fileListFolder[i] = new GuiImage(fileFolder);
+		fileListFolder[i]->setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
 
 		fileList[i] = new GuiButton(500, 30);
 		fileList[i]->setParent(this);
@@ -333,12 +334,12 @@ void GuiFileBrowser::update(InputController * controller)
 				if(browserList[browser.pageIndex+i].isdir) // directory
 				{
 					fileList[i]->setIcon(fileListFolder[i]);
-					fileListText[i]->setPosition(30,4);
+					fileListText[i]->setPosition(30,0);
 				}
 				else
 				{
 					fileList[i]->setIcon(nullptr);
-					fileListText[i]->setPosition(10,4);
+					fileListText[i]->setPosition(10,0);
 				}
 			}
 			else
