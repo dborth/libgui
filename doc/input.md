@@ -52,10 +52,12 @@ so none of that logic is duplicated per platform.
 * **What a widget that only knows a pointer sees.** Existing widgets need no change for touch. While the finger is
   down and has not decided, the pointer is valid at the finger, so the widget under it shows its hover look. A tap
   presses A when the finger lifts (and holds it that frame, and releases it on the next; a sideways Wiimote's 2
-  goes with it), with the pointer at the lift position for those two frames: a click happens on release, never on
-  touch-down, so the start of a swipe cannot click. Once the finger drags, the pointer is hidden from everything
-  (`validPointer` is false), so nothing under it hovers, rumbles or clicks; `touch().pointerLost` is true on the
-  frame the pointer goes, which `GuiButton` uses to let go of a touch hover.
+  goes with it), with the pointer at the lift position for the first of the two only: a click happens on release,
+  never on touch-down, so the start of a swipe cannot click, and a screen that the click opens never sees the
+  finger. Once the finger drags, the pointer is hidden from everything (`validPointer` is false), so nothing under it
+  hovers, rumbles or clicks; `touch().pointerLost` is true on the frame a drag or a lost contact takes the pointer
+  away, which `GuiButton` uses to let go of a touch hover. It is not set after a tap, so a new screen keeps its
+  preselected element.
 * **Claiming a drag.** A widget that scrolls or spins by dragging asks for the drag in progress with
   `controller->claimDrag(this, horizontal, vertical)`. The first to ask wins, and only if the drag runs along an
   axis it takes (a sideways swipe is not a vertical list's); the owner keeps it through the frame the touch ends,

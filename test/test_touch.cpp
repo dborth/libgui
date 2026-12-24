@@ -103,11 +103,9 @@ int main()
 		CHECK(g.pointerShown && g.pointerX == 104 && g.pointerY == 103, "pointer at the lift position on the tap frame");
 
 		r.update(nullptr, DT);
-		CHECK(r.gesture().tapReleased && !r.gesture().tapped && r.gesture().pointerShown && r.gesture().pointerX == 104, "next frame: A released, pointer still there");
+		CHECK(r.gesture().tapReleased && !r.gesture().tapped && !r.gesture().pointerShown && !r.gesture().pointerLost, "next frame: A released, pointer gone, nothing to clear");
 		r.update(nullptr, DT);
-		CHECK(!r.gesture().tapReleased && !r.gesture().pointerShown && r.gesture().pointerLost, "then it goes, and says so");
-		r.update(nullptr, DT);
-		CHECK(!r.gesture().pointerLost, "pointerLost is one frame");
+		CHECK(!r.gesture().tapReleased && !r.gesture().pointerShown && !r.gesture().pointerLost, "and stays gone");
 	}
 
 	// ---- recognizer: a drag, with a claim and a release velocity
@@ -188,7 +186,7 @@ int main()
 		CHECK((c.getPadData().buttons_d & INPUT_BTN_A) && (c.getPadData().buttons_h & INPUT_BTN_A), "A goes down when the tap lifts");
 		CHECK(c.getPadData().validPointer && c.getPadData().cursor_x == 300, "with the pointer at the tap");
 		c.update(InputPadData(), DT);
-		CHECK((c.getPadData().buttons_r & INPUT_BTN_A) && !(c.getPadData().buttons_h & INPUT_BTN_A) && c.getPadData().validPointer, "A is released next frame");
+		CHECK((c.getPadData().buttons_r & INPUT_BTN_A) && !(c.getPadData().buttons_h & INPUT_BTN_A) && !c.getPadData().validPointer, "A is released next frame, with no pointer");
 		c.update(InputPadData(), DT);
 		CHECK(!c.getPadData().validPointer && !c.getPadData().buttons_r, "and then it is gone");
 
