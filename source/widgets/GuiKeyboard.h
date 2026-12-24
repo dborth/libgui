@@ -11,8 +11,6 @@
 constexpr int KB_ROWS = 4;
 constexpr int KB_COLUMNS = 11;
 
-#define MAX_KEYBOARD_DISPLAY	32
-
 //!Unshifted/shifted character pair for a single keyboard key.
 typedef struct _keytype {
 	char ch;      //!< Unshifted character
@@ -25,7 +23,7 @@ class GuiKeyboard : public GuiWindow
 {
 	public:
 		//!\param t Initial text buffer contents (copied into kbtextstr), or nullptr for empty
-		//!\param m Maximum text length, must be < sizeof(kbtextstr)
+		//!\param m Size of the caller's buffer; typing stops at this or sizeof(kbtextstr), whichever is smaller
 		GuiKeyboard(char * t, uint32_t m);
 		~GuiKeyboard();
 		void update(InputController * c);

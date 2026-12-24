@@ -24,6 +24,9 @@ else
     FILE * f = fopen("smb:/roms/game.sfc", "rb");
 ```
 
+`share` may also name a folder inside the share (`"Files/roms"`): `smb:/` is then that folder, and `connect()`
+fails with `ConnectFailed` if it doesn't exist. Either slash works as the separator (see `SplitSmbShare()`).
+
 `connect()` brings the console's network connection up if it isn't already
 (GameCube/Wii via libogc's network stack, waiting up to 10 seconds on Wii; Wii U via the system's network
 account service and Switch via a nifm network request, each waiting up to 15

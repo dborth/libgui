@@ -18,16 +18,29 @@ static GuiShape * KeyShape(int w)
 	return s;
 }
 
-static char tmptxt[MAX_KEYBOARD_DISPLAY+1];
+// Room for the text inside the field (the capsule's rounded ends take some of its width)
+#define KB_TEXT_MAXWIDTH	360 // the field is 400 wide
 
-static const char * GetDisplayText(const char * t)
+//! Shows str in the text field. When it is too long for the field, the END is shown (that is
+//! where the typing happens) with "..." in front of it - so a long path can be checked to the last
+//! character instead of being cut off after the first few.
+static void SetKeyboardText(GuiText * label, const char * str)
 {
-	if(!t)
-		return nullptr;
+	label->setRawText(str);
+	if(!str || label->getTextWidth() <= KB_TEXT_MAXWIDTH)
+		return;
 
-	strncpy(tmptxt, t, MAX_KEYBOARD_DISPLAY);
-	tmptxt[MAX_KEYBOARD_DISPLAY] = '\0';
-	return &tmptxt[0];
+	char shown[3 + sizeof(GuiKeyboard::kbtextstr)];
+	const char * p = str;
+	while(*p != 0)
+	{
+		do p++; while((*p & 0xC0) == 0x80); // start of the next character (UTF-8)
+
+		snprintf(shown, sizeof(shown), "...%s", p);
+		label->setRawText(shown);
+		if(label->getTextWidth() <= KB_TEXT_MAXWIDTH)
+			return;
+	}
 }
 
 GuiKeyboard::GuiKeyboard(char * t, uint32_t max)
@@ -40,8 +53,9 @@ GuiKeyboard::GuiKeyboard(char * t, uint32_t max)
 	focus = 0; // allow focus
 	alignmentHor = ALIGN_H::CENTRE;
 	alignmentVert = ALIGN_V::MIDDLE;
-	snprintf(kbtextstr, 255, "%s", t);
-	kbtextmaxlen = max;
+	snprintf(kbtextstr, sizeof(kbtextstr), "%s", t ? t : "");
+	// typing must stop at whichever of the caller's buffer and ours is smaller
+	kbtextmaxlen = (max < sizeof(kbtextstr)) ? max : sizeof(kbtextstr);
 
 	Key thekeys[KB_ROWS][KB_COLUMNS] = {
 	{
@@ -111,7 +125,8 @@ GuiKeyboard::GuiKeyboard(char * t, uint32_t max)
 	keyTextbox->setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
 	this->append(keyTextbox);
 
-	kbText = new GuiText(GetDisplayText(kbtextstr), KB_FONTSIZE, GuiTheme::current().text);
+	kbText = new GuiText(nullptr, KB_FONTSIZE, GuiTheme::current().text);
+	SetKeyboardText(kbText, kbtextstr);
 	kbText->setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
 	kbText->setPosition(0, 13);
 	this->append(kbText);
@@ -233,7 +248,7 @@ void GuiKeyboard::update(InputController * c)
 		{
 			kbtextstr[len] = ' ';
 			kbtextstr[len+1] = '\0';
-			kbText->setText(kbtextstr);
+			SetKeyboardText(kbText, kbtextstr);
 		}
 		keySpace->setState(STATE::SELECTED, c->getChannel());
 	}
@@ -242,8 +257,10 @@ void GuiKeyboard::update(InputController * c)
 		size_t len = strlen(kbtextstr);
 		if(len > 0)
 		{
-			kbtextstr[len-1] = '\0';
-			kbText->setText(GetDisplayText(kbtextstr));
+			// remove the whole last character, which may be several bytes (UTF-8)
+			do len--; while(len > 0 && (kbtextstr[len] & 0xC0) == 0x80);
+			kbtextstr[len] = '\0';
+			SetKeyboardText(kbText, kbtextstr);
 		}
 		keyBack->setState(STATE::SELECTED, c->getChannel());
 	}
@@ -296,7 +313,7 @@ void GuiKeyboard::update(InputController * c)
 						}
 						kbtextstr[len+1] = '\0';
 					}
-					kbText->setText(GetDisplayText(kbtextstr));
+					SetKeyboardText(kbText, kbtextstr);
 					keyBtn[i][j]->setState(STATE::SELECTED, c->getChannel());
 
 					if(shift)
