@@ -23,6 +23,7 @@ void SdlPlatform::init(const PlatformConfig& config)
 
 	this->videoDriver = new SdlVideoDriver();
 	this->videoDriver->init(config.canvasHeight, config.displayAspect);
+	gamescopeTouch.init(videoDriver->getWindow());
 
 	this->audioDriver = new SdlAudioDriver();
 	this->audioDriver->init();
@@ -51,6 +52,9 @@ void SdlPlatform::init(const PlatformConfig& config)
 
 void SdlPlatform::shutdown()
 {
+	// Needs the window's display, so before the video driver goes
+	gamescopeTouch.shutdown();
+
 	if(logger)
 	{
 		logger->shutdown();
@@ -131,6 +135,10 @@ void SdlPlatform::pumpEvents()
 					status = Status::Running;
 				break;
 
+			case SDL_EVENT_WINDOW_FOCUS_GAINED:
+				gamescopeTouch.refresh();
+				break;
+
 			case SDL_EVENT_KEY_DOWN:
 				if(event.key.scancode == SDL_SCANCODE_F11 && !event.key.repeat && videoDriver)
 					videoDriver->toggleFullscreen();
@@ -142,6 +150,8 @@ void SdlPlatform::pumpEvents()
 				break;
 		}
 	}
+
+	gamescopeTouch.update();
 }
 
 //! Pumps SDL's event queue. Call once per frame, like WHBProcIsRunning() on Wii U.

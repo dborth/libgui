@@ -135,32 +135,53 @@ void SdlInputDriver::handleEvent(const SDL_Event & event) {
 			closeGamepad(event.gdevice.which);
 			break;
 
-		case SDL_EVENT_FINGER_DOWN:
-		case SDL_EVENT_FINGER_MOTION: {
-			Finger * slot = nullptr;
-			for (int i = 0; i < kMaxTouches; i++)
-				if (fingers[i].down && fingers[i].id == event.tfinger.fingerID) { slot = &fingers[i]; break; }
+		case SDL_EVENT_FINGER_DOWN: {
+			Finger * slot = findFinger(event.tfinger.fingerID);
 			if (!slot)
 				for (int i = 0; i < kMaxTouches; i++)
 					if (!fingers[i].down) { slot = &fingers[i]; break; }
 			if (slot) {
+				*slot = Finger();
 				slot->id = event.tfinger.fingerID;
 				slot->x = event.tfinger.x;
 				slot->y = event.tfinger.y;
 				slot->down = true;
 			}
+			// The touch is the pointer now; a mouse left showing would come back under it
+			mouseActive = false;
 			break;
 		}
-		case SDL_EVENT_FINGER_UP:
+		case SDL_EVENT_FINGER_MOTION: {
+			Finger * finger = findFinger(event.tfinger.fingerID);
+			if (finger && !finger->lifted) {
+				finger->x = event.tfinger.x;
+				finger->y = event.tfinger.y;
+			}
+			break;
+		}
+		case SDL_EVENT_FINGER_UP: {
+			Finger * finger = findFinger(event.tfinger.fingerID);
+			if (finger) {
+				// A quick tap can go down and up between two updates: it is held until it has been seen
+				if (finger->sampled)
+					finger->down = false;
+				else
+					finger->lifted = true;
+			}
+			break;
+		}
+		// A touch that was taken away, not lifted, must not tap
 		case SDL_EVENT_FINGER_CANCELED:
-			for (int i = 0; i < kMaxTouches; i++)
-				if (fingers[i].down && fingers[i].id == event.tfinger.fingerID)
-					fingers[i].down = false;
+		case SDL_EVENT_WINDOW_FOCUS_LOST:
+			cancelTouches();
 			break;
 
 		case SDL_EVENT_MOUSE_MOTION:
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 		case SDL_EVENT_MOUSE_BUTTON_UP: {
+			// A finger is only ever a finger (see the finger events above)
+			if ((event.type == SDL_EVENT_MOUSE_MOTION ? event.motion.which : event.button.which) == SDL_TOUCH_MOUSEID)
+				break;
 			if (event.type != SDL_EVENT_MOUSE_MOTION) {
 				if (event.button.button == SDL_BUTTON_LEFT)  mouseLeft = event.button.down;
 				if (event.button.button == SDL_BUTTON_RIGHT) mouseRight = event.button.down;
@@ -179,6 +200,19 @@ void SdlInputDriver::handleEvent(const SDL_Event & event) {
 		default:
 			break;
 	}
+}
+
+SdlInputDriver::Finger * SdlInputDriver::findFinger(SDL_FingerID id) {
+	for (int i = 0; i < kMaxTouches; i++)
+		if (fingers[i].down && fingers[i].id == id)
+			return &fingers[i];
+	return nullptr;
+}
+
+void SdlInputDriver::cancelTouches() {
+	for (int i = 0; i < kMaxTouches; i++)
+		fingers[i] = Finger();
+	touchTracker.reset();
 }
 
 uint32_t SdlInputDriver::readKeyboard() const {
@@ -325,6 +359,9 @@ void SdlInputDriver::update() {
 		TouchSample & s = samples[sampleCount++];
 		s.id = (int32_t)(fingers[k].id & 0x7FFFFFFF);
 		TouchMapToCanvas(fingers[k].x, fingers[k].y, 1.0f, 1.0f, platform->getVideo()->getView(), s.x, s.y);
+		fingers[k].sampled = true;
+		if (fingers[k].lifted)
+			fingers[k].down = false; // gone at the next update
 	}
 	const TouchPoint touchPoint = touchTracker.update(samples, sampleCount);
 

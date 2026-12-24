@@ -187,6 +187,8 @@ desktop's resolution (Game Mode's own on SteamOS), or a 1280x720 window with `LI
 standard layout (south is A), plus the keyboard, mouse and touch screen on channel 0. `SdlFileSystemDriver` reports
 the home folder and the removable drives the system has mounted; network shares are the operating system's job there
 (mount them in the desktop or with fstab), so `SdlSmbDriver` never connects. `SdlThreadDriver` is POSIX threads.
+In Steam's Game Mode gamescope turns a finger into a mouse click unless it is told otherwise, so `SdlGamescopeTouch`
+has it pass real touches through.
 
 The `Logger` (see [Logging](doc/logging.md)) is owned by `Platform` alongside
 these drivers and fans each log line out to a set of `LoggingDriver`

@@ -56,8 +56,12 @@ class SdlInputDriver : public InputDriver {
 			SDL_FingerID id = 0;
 			float x = 0.0f, y = 0.0f;   //!< 0..1 across the screen
 			bool down = false;
+			bool sampled = false;       //!< an update() has seen it
+			bool lifted = false;        //!< lifted before any update() saw it
 		};
 
+		Finger * findFinger(SDL_FingerID id);
+		void cancelTouches();
 		void openGamepad(SDL_JoystickID id);
 		void closeGamepad(SDL_JoystickID id);
 		int  channelOf(SDL_JoystickID id) const;
