@@ -10,6 +10,7 @@
 #include <string.h>
 #include <errno.h>
 #include <sys/dir.h>
+#include <sys/stat.h>
 #include <malloc.h>
 
 #include "filebrowser.h"
@@ -416,6 +417,17 @@ int ParseDirectory()
 
 		if(entry->d_type==DT_DIR)
 			browserList[entryNum].isdir = 1; // flag this as a dir
+
+#ifdef __linux__
+		// d_type describes the entry itself: a link has to be followed to know what it points at,
+		// and some filesystems report no type at all
+		if(entry->d_type==DT_LNK || entry->d_type==DT_UNKNOWN)
+		{
+			struct stat st;
+			if(fstatat(dirfd(dir), entry->d_name, &st, 0) == 0 && S_ISDIR(st.st_mode))
+				browserList[entryNum].isdir = 1;
+		}
+#endif
 
 		entryNum++;
 	}
