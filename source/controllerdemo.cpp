@@ -49,12 +49,12 @@ GuiCard& GuiControllerDemo::listRow(GLYPH glyph, const char * letter, const char
 	return row;
 }
 
-GuiControllerDemo::GuiControllerDemo(GuiTrigger * trigger) :
+GuiControllerDemo::GuiControllerDemo(GuiTrigger * trigger, int screenWidth, int screenHeight) :
 	view(nullptr), status("Move over a control, A to change what it does"), backBtn(nullptr)
 {
 	ui.setTrigger(trigger);
 	const GuiTheme& t = ui.theme();
-	const int sw = platform->getVideo()->getScreenWidth();
+	const int sw = screenWidth;
 	const int barW = sw - 16;
 	const int groupW = (barW - 3 * ((int)t.spacing + 4)) / 4;
 
@@ -102,7 +102,7 @@ GuiControllerDemo::GuiControllerDemo(GuiTrigger * trigger) :
 	backBtn = &back;
 
 	this->gap(8);
-	this->size(sw, platform->getVideo()->getScreenHeight());
+	this->size(sw, screenHeight);
 	this->pad(8, 6);
 	this->add(ui.row().gap(4).add(left).add(*view).add(right));
 	this->addSpace();

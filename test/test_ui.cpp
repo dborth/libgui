@@ -370,7 +370,7 @@ int main()
 		host.page.append(&demo);
 		host.page.update(nullptr);
 		demo.layout();
-		CHECK(demo.getWidth() == 592 && demo.getTop() + demo.getHeight() <= 480, "the screen fits: %d x %d at y=%d", demo.getWidth(), demo.getHeight(), demo.getTop());
+		CHECK(demo.getWidth() == 640 && demo.getTop() + demo.getHeight() <= 480, "the screen fits: %d x %d at y=%d", demo.getWidth(), demo.getHeight(), demo.getTop());
 
 		// every button in the tree, in the order the demo builds them
 		std::vector<GuiElement *> all, btns;
@@ -424,7 +424,7 @@ int main()
 		host.page.update(nullptr);
 		demo.layout();
 		const GuiPopover::Anchor a(demo.schemeButton());
-		CHECK(a.valid && a.w == 150 && a.h == 44 && a.x >= demo.getLeft() && a.y >= demo.getTop() && a.y + a.h <= demo.getTop() + demo.getHeight(), "the anchor is the Scheme button, on the page: %d,%d %dx%d", a.x, a.y, a.w, a.h);
+		CHECK(a.valid && a.w == 189 && a.h == 44 && a.x >= demo.getLeft() && a.y >= demo.getTop() && a.y + a.h <= demo.getTop() + demo.getHeight(), "the anchor is the Scheme button, on the page: %d,%d %dx%d", a.x, a.y, a.w, a.h);
 
 		InputController p1(0);
 		InputPadData pad;
@@ -467,7 +467,7 @@ int main()
 		host.page.append(&demo);
 		host.page.update(nullptr);
 		demo.layout();
-		CHECK(demo.getWidth() == 624 && demo.getTop() + demo.getHeight() <= 480, "the screen fits: %d x %d at y=%d", demo.getWidth(), demo.getHeight(), demo.getTop());
+		CHECK(demo.getWidth() == 640 && demo.getTop() + demo.getHeight() <= 480, "the screen fits: %d x %d at y=%d", demo.getWidth(), demo.getHeight(), demo.getTop());
 
 		std::vector<GuiElement *> all, btns;
 		collect(&demo, all);

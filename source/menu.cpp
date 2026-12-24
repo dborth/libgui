@@ -458,7 +458,7 @@ static int MenuLayout()
 	GuiTrigger trigA;
 	trigA.setPrimaryTrigger();
 
-	GuiLayoutDemo demo(&trigA);
+	GuiLayoutDemo demo(&trigA, platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 	w.append(&demo);
@@ -514,7 +514,7 @@ static int MenuController()
 	GuiTrigger trigA;
 	trigA.setPrimaryTrigger();
 
-	GuiControllerDemo demo(&trigA);
+	GuiControllerDemo demo(&trigA, platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 	w.append(&demo);

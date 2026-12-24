@@ -32,9 +32,9 @@ int GuiLayoutDemo::battery(int n) const
 }
 
 // One player's card. Selecting it (pointer or D-pad) lights it up; clicking it runs onClick.
-GuiCard& GuiLayoutDemo::playerCard(int n)
+GuiCard& GuiLayoutDemo::playerCard(int n, int width)
 {
-	const int cw = platform->getVideo()->getScreenWidth() - 48;
+	const int cw = width;
 
 	return ui.card().size(cw, 0)
 		.onFocus([this, n]{ focused = n; status = GuiFormat("Selected player %d", n + 1); })
@@ -49,7 +49,7 @@ GuiCard& GuiLayoutDemo::playerCard(int n)
 				.add(ui.label(players[n].scheme).fontSize(16).muted())));
 }
 
-GuiLayoutDemo::GuiLayoutDemo(GuiTrigger * trigger) :
+GuiLayoutDemo::GuiLayoutDemo(GuiTrigger * trigger, int screenWidth, int screenHeight) :
 	frame(0), focused(-1), status("Move with the D-pad or the pointer"), backBtn(nullptr), configBtn(nullptr), schemeBtn(nullptr), scheme(0)
 {
 	players[0] = Player{ "Wiimote + Nunchuk", "Joystick 1", "Arrow keys", 80 };
@@ -61,10 +61,10 @@ GuiLayoutDemo::GuiLayoutDemo(GuiTrigger * trigger) :
 	ui.bind([this]{ frame++; });
 
 	// fill the screen: full width, with the spare height shared out between the sections
-	const int sw = platform->getVideo()->getScreenWidth();
+	const int sw = screenWidth;
 	const int cw = sw - 48;
 	const int bw = (cw - 2 * ((int)t.spacing + 4)) / 3;
-	this->size(sw, platform->getVideo()->getScreenHeight());
+	this->size(sw, screenHeight);
 	this->pad(24, 16);
 
 	// title on the left, scheme on the right
@@ -76,8 +76,8 @@ GuiLayoutDemo::GuiLayoutDemo(GuiTrigger * trigger) :
 
 	this->addSpace();
 	this->add(ui.column().gap(t.spacing)
-		.add(playerCard(0))
-		.add(playerCard(1)));
+		.add(playerCard(0, cw))
+		.add(playerCard(1, cw)));
 
 	this->addSpace();
 

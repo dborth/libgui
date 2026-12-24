@@ -34,7 +34,7 @@ class GuiLayoutDemo : public GuiColumn
 {
 	public:
 		//!\param trigger Trigger the buttons and cards click with (null for the default, A)
-		GuiLayoutDemo(GuiTrigger * trigger);
+		GuiLayoutDemo(GuiTrigger * trigger, int screenWidth = 640, int screenHeight = 480);
 		GuiButton& backButton() { return *backBtn; }
 		//!Opens the controller configuration screen
 		GuiButton& configButton() { return *configBtn; }
@@ -49,7 +49,7 @@ class GuiLayoutDemo : public GuiColumn
 			int battery;
 		};
 
-		GuiCard& playerCard(int n);
+		GuiCard& playerCard(int n, int width);
 		int battery(int n) const;
 
 		UiScope ui;				// owns every element below; declared first so it is destroyed last

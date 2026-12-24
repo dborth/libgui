@@ -17,7 +17,7 @@ class GuiControllerDemo : public GuiColumn
 {
 	public:
 		//!\param trigger Trigger rows and buttons click with (null for the default, A)
-		GuiControllerDemo(GuiTrigger * trigger);
+		GuiControllerDemo(GuiTrigger * trigger, int screenWidth = 640, int screenHeight = 480);
 		GuiButton& backButton() { return *backBtn; }
 		//!The control highlighted on the controller (0 = none)
 		int highlighted() const;
