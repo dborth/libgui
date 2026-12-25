@@ -133,14 +133,18 @@ extern Platform* platform; // single global instance, assigned by the app
 ```
 
 `PlatformConfig` carries the design canvas height, the shape of the screen if the
-system can't say, and the number of bundled art pixels per design unit. There is
-no canvas width to set: it follows the screen.
+system can't say, the number of bundled art pixels per design unit, and who the
+app is (Linux only: its data folder, window title and version). There is no
+canvas width to set: it follows the screen.
 
 ```cpp
 struct PlatformConfig {
     int canvasHeight = 480;
     DisplayAspect displayAspect = DisplayAspect::Auto; // Auto, Standard (4:3) or Wide (16:9)
     float assetScale = 1.0f;
+    const char * appFolder = nullptr;
+    const char * appName = nullptr;
+    const char * appVersion = nullptr;
 };
 ```
 
@@ -183,6 +187,8 @@ On Linux (`drivers/sdl`) every interface is built on SDL3. `SdlVideoDriver` uses
 Vulkan, with four GLSL shaders compiled to SPIR-V at build time; a frame is recorded on the CPU and sent to the GPU
 in one go, since SDL_GPU does not allow copies inside a render pass. The window is borderless fullscreen at the
 desktop's resolution (Game Mode's own on SteamOS), or a 1280x720 window with `LIBGUI_WINDOWED=1` set; F11 switches.
+SDL chooses the display protocol: Wayland where the compositor supports `fifo-v1`, otherwise X11 (XWayland on a
+Wayland desktop). The `SDL_VIDEO_DRIVER` environment variable (`wayland` or `x11`) overrides it.
 `SdlAudioDriver` is a software mixer on SDL's audio callback. `SdlInputDriver` reads up to four gamepads in SDL's
 standard layout (south is A), plus the keyboard, mouse and touch screen on channel 0. `SdlFileSystemDriver` reports
 the home folder and the removable drives the system has mounted; network shares are the operating system's job there
