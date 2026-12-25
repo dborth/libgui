@@ -1,0 +1,4 @@
+wait 90
+click c-196 287
+wait 60
+snap menu

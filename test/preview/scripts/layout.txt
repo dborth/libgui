@@ -1,0 +1,4 @@
+wait 90
+click c+0 287
+wait 60
+snap layout

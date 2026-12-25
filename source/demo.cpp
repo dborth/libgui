@@ -9,7 +9,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#ifdef __WIIU__
+#ifdef LIBGUI_HOST
+#include "HostPlatform.h"
+#elif defined(__WIIU__)
 #include "drivers/wut/WutPlatform.h"
 #elif defined(__SWITCH__)
 #include "drivers/nx/NxPlatform.h"
@@ -29,7 +31,10 @@
 
 struct SSettings Settings;
 
-#ifdef __WIIU__
+#ifdef LIBGUI_HOST // the menu preview on a PC (test/preview)
+#include "HostPlatform.h"
+static HostPlatform platformInstance;
+#elif defined(__WIIU__)
 static WutPlatform platformInstance;
 #elif defined(__SWITCH__)
 static NxPlatform platformInstance;

@@ -1,0 +1,3 @@
+# the template's first page
+wait 90
+snap settings
