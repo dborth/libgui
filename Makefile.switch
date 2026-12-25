@@ -28,7 +28,7 @@ DATA		:=	data/images_hd data/fonts data/sounds data/lang source/drivers/nx/shade
 
 APP_TITLE	:=	libgui Switch
 APP_AUTHOR	:=	dborth
-APP_VERSION	:=	3.01
+APP_VERSION	:=	4.00
 APP_ICON	:=	$(TOPDIR)/meta/icon_switch.jpg
 
 #---------------------------------------------------------------------------------

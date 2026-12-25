@@ -3,40 +3,9 @@
 All notable changes to libgui are documented here. Versions follow
 `MAJOR.MINOR`; dates are approximate, taken from the commit history.
 
-## [Unreleased]
+## [4.00] - December 24, 2026
 
-### Pulled back from the emulators
-
-* **Linux:** handheld controls merge onto player 1 (`SdlInputAssign.h`); pads take Steam's player order; mouse wheel,
-  F1, Shift and `INPUT_BTN_ESCAPE`; the home folder is `DEVICE_HOME_DIR` and `PlatformConfig::appFolder` moves app data
-  and settings to the XDG folders; drives are named by their label; frames are paced where presenting does not wait for
-  vsync. Fixed a data race between the device thread and the menu in `SdlFileSystemDriver`.
-* **Wii U and Switch:** `Platform::setSaveHandler()`, `Status::Closed` and `Platform::isExiting()`, so an app can save
-  before the OS takes the foreground away. On Switch the app is no longer suspended in the background:
-  `getSystemEvent()` waits there instead.
-* **Wii and Wii U:** a Wiimote's buttons and pointer keep working with a Classic Controller plugged in, and it is not
-  treated as sideways with any extension.
-* **Wii U:** the background music resumes by itself after losing the foreground.
-* **Battery:** `hw_battery_level`/`hw_charging` are filled for Wiimotes and the GamePad, and the Switch reports only
-  the Joy-Con that are attached.
-* **GameCube:** a pad's motor is always stopped once nothing wants it running.
-* `GuiOptionBrowser`: card layout with a draggable scrollbar thumb and touch scrolling.
-
-### Breaking
-
-**The design canvas follows the screen's shape, and its units are square** (`drivers/ViewTransform.h`)
-* `getScreenWidth()` is 856 on 16:9 (640 on 4:3, as before). Layouts built from fixed 640-wide coordinates no longer
-  fill a widescreen. Previously the 640x480 canvas was stretched to fill each output.
-* `VideoDriver::init()` takes a `DisplayAspect`; `PlatformConfig::displayAspect` sets it (needed for a 16:9 TV on
-  GameCube).
-* `PlatformConfig::canvasWidth` is gone (the width follows the screen), and `assetScaleX`/`assetScaleY` are one
-  `assetScale`, 2.25 for the HD set. A bitmap's design size is its pixel size divided by it, so HD art is sized
-  and drawn for 1080p.
-* Text is rasterized per axis: `GuiTextRenderer` takes `scaleX, scaleY` (`getTextScaleX()`/`getTextScaleY()`).
-* `TouchMapToCanvas()` takes the `ViewTransform` in place of a canvas size.
-* Art with widescreen correction drawn into it now looks narrow and needs exporting again with true proportions.
-
-### Added
+### New platforms
 
 **Switch: the libgui demo builds as a homebrew `.nro`** (`drivers/nx`, `Makefile.switch`)
 * `NxPlatform`: the libnx applet lifecycle (`appletMainLoop()` pumped once per frame by `getSystemEvent()`, focus
@@ -92,6 +61,36 @@ All notable changes to libgui are documented here. Versions follow
 * `SdlThreadDriver`: POSIX threads. Priorities are advisory and stacks are never smaller than 256 KB.
   `suspend()`/`resume()` use a signal.
 * `Time.h` reads `CLOCK_MONOTONIC` on Linux. The CI matrix gains a Linux build, with SDL3 built from source.
+* Handheld controls merge onto player 1 (`SdlInputAssign.h`); pads take Steam's player order; mouse wheel,
+  F1, Shift and `INPUT_BTN_ESCAPE`; the home folder is `DEVICE_HOME_DIR` and `PlatformConfig::appFolder` moves app data
+  and settings to the XDG folders; drives are named by their label; frames are paced where presenting does not wait for
+  vsync. Fixed a data race between the device thread and the menu in `SdlFileSystemDriver`.
+
+### Breaking
+
+**The design canvas follows the screen's shape, and its units are square** (`drivers/ViewTransform.h`)
+* `getScreenWidth()` is 856 on 16:9 (640 on 4:3, as before). Layouts built from fixed 640-wide coordinates no longer
+  fill a widescreen. Previously the 640x480 canvas was stretched to fill each output.
+* `VideoDriver::init()` takes a `DisplayAspect`; `PlatformConfig::displayAspect` sets it (needed for a 16:9 TV on
+  GameCube).
+* `PlatformConfig::canvasWidth` is gone (the width follows the screen), and `assetScaleX`/`assetScaleY` are one
+  `assetScale`, 2.25 for the HD set. A bitmap's design size is its pixel size divided by it, so HD art is sized
+  and drawn for 1080p.
+* Text is rasterized per axis: `GuiTextRenderer` takes `scaleX, scaleY` (`getTextScaleX()`/`getTextScaleY()`).
+* `TouchMapToCanvas()` takes the `ViewTransform` in place of a canvas size.
+* Art with widescreen correction drawn into it now looks narrow and needs exporting again with true proportions.
+
+**Touch no longer synthesizes an A button press on touch-down**
+* A touch used to raise A (and, on Wii U, the GamePad's A in its hardware profile) when the finger went down, so it
+  clicked before it was known whether it was a tap or a swipe, and a game could be driven by it. A tap now clicks when
+  the finger lifts, and touch is never in a hardware profile. An application that read the A button to detect a touch
+  should read `controller->touch()` instead (`tapped`, `began`).
+
+**`FileSystemDriver::getPath()` returns `bool`**
+* All four overloads return false, with the buffer emptied, when the path does not fit, instead of truncating it (a cut
+  path names a different file). They are `warn_unused_result`, so a caller that ignores the result is flagged.
+
+### Added
 
 **Touch: taps, drags and flings, recognized once for every platform** (`drivers`, `libgui`)
 * A touch driver now reports the primary finger as a `TouchPoint` (position in design-canvas pixels and a phase) in
@@ -112,6 +111,16 @@ All notable changes to libgui are documented here. Versions follow
   Dragging gives none.
 * `test/` gains `touch_test` and `scroll_test`.
 
+**Text is hinted and positioned to a third of a pixel** (`GuiTextRenderer`)
+* Glyphs are rasterized with hinting on, which sharpens small text without changing its spacing, and each is drawn from
+  a bitmap rasterized at its sub-pixel offset. This needs a hinted font; the demo ships a new one.
+* Where pixels are much wider than a design unit (Wii and GameCube on 16:9), glyphs are rasterized with square pixels and
+  drawn at their exact positions, so letters are spaced evenly.
+
+**Network shares can point at a folder** (`SmbDriver`)
+* `SmbShareInfo::share` may name a folder inside the share (`"Files/roms"`), which then becomes the top of `smb:/`.
+  `connect()` returns `ConnectFailed` if the folder does not exist. `SplitSmbShare()` splits the setting.
+
 **Network share connects are bounded and can be cancelled** (`SmbDriver`, `OgcSmbDriver`, `WutSmbDriver`, `NxSmbDriver`)
 * `SmbConnectResult` gains `TimedOut` (the server never answered) and `Cancelled`. The share connect is asynchronous and
   polled in 100 ms slices, and gives up after 15 seconds; bringing the network up is bounded too (10 s on Wii, 15 s on
@@ -127,6 +136,13 @@ All notable changes to libgui are documented here. Versions follow
   through widgets. It takes over a pointer that is already showing from where it is, and keeps its own for 3 seconds
   after the stick is released. Off by default.
 
+* **Wii U and Switch:** `Platform::setSaveHandler()`, `Status::Closed` and `Platform::isExiting()`, so an app can save
+  before the OS takes the foreground away. On Switch the app is no longer suspended in the background:
+  `getSystemEvent()` waits there instead.
+* `GuiOptionBrowser`: card layout with a draggable scrollbar thumb and touch scrolling.
+* **Battery:** `hw_battery_level`/`hw_charging` are filled for Wiimotes and the GamePad, and the Switch reports only
+  the Joy-Con that are attached.
+
 **Display-name and string helpers**
 * `safestr.h`: `FormatString()` and `CopyString()` bound a string or path and report truncation; `CopyString()` cuts on a
   UTF-8 character boundary.
@@ -139,45 +155,11 @@ All notable changes to libgui are documented here. Versions follow
 
 ### Changed
 
-**`FileSystemDriver::getPath()` returns `bool`**
-* All four overloads return false, with the buffer emptied, when the path does not fit, instead of truncating it (a cut
-  path names a different file). They are `warn_unused_result`, so a caller that ignores the result is flagged.
-
 **Analog stick navigation: thresholds and an accelerating repeat**
 * The stick's single 0.2 deadzone is replaced by hysteresis: a direction engages at 39% of travel and releases at 20%,
   and once held the other axis must lead by 25% to take over. A fresh push fires immediately.
 * Repeat speeds up while a direction is held. D-pad and buttons: 0.2 s initial delay (was 0.3 s), then 0.08 s per step
   falling to 0.012 s over one second (was a constant 0.05 s). Stick: 0.3 s, then 0.12 s falling to 0.04 s over 1.5 s.
-
-**Wii U USB: devices with nothing to mount are not probed again**
-* `dvmWutMountVolumeEx()` reports `DVM_WUT_MOUNTED`, `NO_DEVICE`, `UNMOUNTABLE` or `ERROR`. A readable device with no
-  recognised partition (for example a drive formatted by the Wii U) is marked unmountable and left alone until the USB
-  hardware changes; other failures keep the quick retries followed by a slow backoff.
-* `ScanUsbHardwareSignature()` returns whether the scan worked, and a failed scan no longer reads as every drive being
-  unplugged. Slot state is guarded by a mutex, and the mount and the volume-label lookup run without holding it. A
-  volume's label is read once per mount.
-**Wii U: rotated images keep their own texture coordinates**
-* `Texture2DShader`: rotated quads carry their own texture coordinates (a separate buffer), and up to 256 rotated draws
-  fit in a frame (was 64).
-
-**Linux support: changes to shared code**
-* `StorageDevice::prefix` is 256 bytes instead of 32, since on Linux it holds a mount point's full path
-  (eg. `/run/media/deck/<uuid>/`). The other drivers are unaffected.
-* `GuiTextRenderer` initializes FreeType with `FT_Init_FreeType()` when built with `-DLIBGUI_SYSTEM_FREETYPE` (as
-  `Makefile.linux` does), since a system FreeType does not export the module classes the console builds register
-  directly.
-
-**Touch no longer synthesizes an A button press on touch-down**
-* A touch used to raise A (and, on Wii U, the GamePad's A in its hardware profile) when the finger went down, so it
-  clicked before it was known whether it was a tap or a swipe, and a game could be driven by it. A tap now clicks when
-  the finger lifts, and touch is never in a hardware profile. An application that read the A button to detect a touch
-  should read `controller->touch()` instead (`tapped`, `began`).
-
-**The documentation covers the Switch**
-* The README (features, supported platforms, the driver table, application lifecycle, repository layout, credits), the
-  guides (`building`, `storage`, `network-shares`, `input`, `audio`, `logging`, `threading`) and the Doxygen pages
-  describe the Switch alongside GameCube, Wii and Wii U. `doc/building.md` gains the Switch's `DEVKITA64` setting, the
-  `mxml` build the emulators need there, and the Switch output names.
 
 **App exit no longer hangs on a stuck thread**
 * `Thread::JoinAll(timeoutMs = 2000)` asks every thread to stop at once and waits at most `timeoutMs` in all; a thread
@@ -189,10 +171,48 @@ All notable changes to libgui are documented here. Versions follow
 * `InputDriver::haltRumble()` (and `stopAllRumble()`) stops every motor and keeps them off; the demo calls it before
   `JoinAll()`.
 
+**Wii U USB: devices with nothing to mount are not probed again**
+* `dvmWutMountVolumeEx()` reports `DVM_WUT_MOUNTED`, `NO_DEVICE`, `UNMOUNTABLE` or `ERROR`. A readable device with no
+  recognised partition (for example a drive formatted by the Wii U) is marked unmountable and left alone until the USB
+  hardware changes; other failures keep the quick retries followed by a slow backoff.
+* `ScanUsbHardwareSignature()` returns whether the scan worked, and a failed scan no longer reads as every drive being
+  unplugged. Slot state is guarded by a mutex, and the mount and the volume-label lookup run without holding it. A
+  volume's label is read once per mount.
+
+* **Wii and Wii U:** a Wiimote's buttons and pointer keep working with a Classic Controller plugged in, and it is not
+  treated as sideways with any extension.
+* **Wii U:** the background music resumes by itself after losing the foreground.
+* **GameCube:** a pad's motor is always stopped once nothing wants it running.
+
+**Linux support: changes to shared code**
+* `StorageDevice::prefix` is 256 bytes instead of 32, since on Linux it holds a mount point's full path
+  (eg. `/run/media/deck/<uuid>/`). The other drivers are unaffected.
+* `GuiTextRenderer` initializes FreeType with `FT_Init_FreeType()` when built with `-DLIBGUI_SYSTEM_FREETYPE` (as
+  `Makefile.linux` does), since a system FreeType does not export the module classes the console builds register
+  directly.
+
+**Wii U: rotated images keep their own texture coordinates**
+* `Texture2DShader`: rotated quads carry their own texture coordinates (a separate buffer), and up to 256 rotated draws
+  fit in a frame (was 64).
+
+**The documentation covers the Switch**
+* The README (features, supported platforms, the driver table, application lifecycle, repository layout, credits), the
+  guides (`building`, `storage`, `network-shares`, `input`, `audio`, `logging`, `threading`) and the Doxygen pages
+  describe the Switch alongside GameCube, Wii and Wii U. `doc/building.md` gains the Switch's `DEVKITA64` setting, the
+  `mxml` build the emulators need there, and the Switch output names.
+
 ### Fixed
 
 * Images decoded to a `maxw`/`maxh` box keep their proportions on Wii U and Switch instead of being drawn
   a third too wide. `GuiImageData::decodeWidthForBox()` gives the `maxw` that lets one fill a box.
+* Fully transparent pixels take the color of their visible neighbors when a PNG is decoded, so scaled or rotated
+  images no longer have light fringes.
+* `GuiKeyboard` shows the end of a text too long for its field, Backspace removes a whole UTF-8 character, and typing
+  stops at the keyboard's own buffer size when the caller's is larger.
+* A `GuiElement` destroyed before its `GuiWindow` removes itself from it, so the window never holds a dead pointer.
+* `GuiButton` keeps its hover state while another controller's pointer is still on it.
+* GameCube and Wii: an off-by-one in the orthographic projection.
+* FreeType text measurement and drawing use the same glyph advances, with fractional positions on Wii U.
 
 ## [3.01] - November 18, 2026
 
