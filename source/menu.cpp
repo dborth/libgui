@@ -89,7 +89,7 @@ bool UpdateGui()
 
 	SystemEvent event = platform->getSystemEvent();
 
-	if(platform->getStatus() == Status::Exiting || event == SystemEvent::ShutdownRequested)
+	if(platform->isExiting() || event == SystemEvent::ShutdownRequested)
 	{
 		bool skipFade = false;
 #ifdef __WIIU__

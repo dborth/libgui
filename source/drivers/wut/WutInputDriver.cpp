@@ -60,6 +60,8 @@ static void UpdateTiltAngles(float ax, float ay, float az, float& pitch, float& 
 // excludes hw_buttons_d/hw_buttons_r - those are one-frame events
 static void CarryForwardHwProfile(InputPadData& dst, const InputPadData& src, uint32_t hw) {
 	dst.hw_connected[hw] = src.hw_connected[hw];
+	dst.hw_battery_level[hw] = src.hw_battery_level[hw];
+	dst.hw_charging[hw]  = src.hw_charging[hw];
 	dst.hw_buttons_h[hw] = src.hw_buttons_h[hw];
 	dst.hw_stickX[hw]    = src.hw_stickX[hw];
 	dst.hw_stickY[hw]    = src.hw_stickY[hw];
@@ -276,6 +278,7 @@ void WutInputDriver::update() {
 			if (vpadError == VPAD_READ_SUCCESS) {
 				padData.hw_connected[INPUT_HW_DRC] = true;
 				padData.battery_level = vpadStatus.battery * 25; // normalize to 0-100
+				DrcBatteryFromRaw(vpadStatus.battery, padData.hw_battery_level[INPUT_HW_DRC], padData.hw_charging[INPUT_HW_DRC]);
 
 				padData.hw_buttons_d[INPUT_HW_DRC] = MapVPADToGeneric(vpadStatus.trigger);
 				padData.hw_buttons_h[INPUT_HW_DRC] = MapVPADToGeneric(vpadStatus.hold);
@@ -359,6 +362,7 @@ void WutInputDriver::update() {
 			padData.hw_connected[INPUT_HW_WIIMOTE] = true;
 			padData.battery_level = WPADGetBatteryLevel((WPADChan)i) * 25; // normalize to 0-100 range
 			kpadCache[i].battery_level = padData.battery_level;
+			padData.hw_battery_level[INPUT_HW_WIIMOTE] = padData.battery_level;
 			// Default assumption for this fresh frame: no valid IR pointer
 			kpadCache[i].validPointer = false;
 			
@@ -386,27 +390,11 @@ void WutInputDriver::update() {
 
 				controller[i]->setSideways(false);
 			}
-			else if (kpadStatus.extensionType == WPAD_EXT_CLASSIC || kpadStatus.extensionType == WPAD_EXT_MPLUS_CLASSIC) {
-				padData.hw_connected[INPUT_HW_CLASSIC] = true;
-				padData.hw_buttons_d[INPUT_HW_CLASSIC] = MapKPADClassicToGeneric(kpadStatus.classic.trigger);
-				padData.hw_buttons_h[INPUT_HW_CLASSIC] = MapKPADClassicToGeneric(kpadStatus.classic.hold);
-				padData.hw_buttons_r[INPUT_HW_CLASSIC] = MapKPADClassicToGeneric(kpadStatus.classic.release);
-
-				padData.hw_stickX[INPUT_HW_CLASSIC] = clampf(kpadStatus.classic.leftStick.x, -1.0f, 1.0f);
-				padData.hw_stickY[INPUT_HW_CLASSIC] = clampf(kpadStatus.classic.leftStick.y, -1.0f, 1.0f);
-				padData.hw_substickX[INPUT_HW_CLASSIC] = clampf(kpadStatus.classic.rightStick.x, -1.0f, 1.0f);
-				padData.hw_substickY[INPUT_HW_CLASSIC] = clampf(kpadStatus.classic.rightStick.y, -1.0f, 1.0f);
-				padData.hw_triggerL[INPUT_HW_CLASSIC] = clampf(kpadStatus.classic.leftTrigger, 0.0f, 1.0f);
-				padData.hw_triggerR[INPUT_HW_CLASSIC] = clampf(kpadStatus.classic.rightTrigger, 0.0f, 1.0f);
-
-				controller[i]->setSideways(false);
-			}
 			else {
-				// Core Wiimote or Wiimote + Nunchuk
+				// The Wiimote itself: its buttons and IR pointer, whatever is plugged into it
 				padData.hw_buttons_d[INPUT_HW_WIIMOTE] = MapKPADCoreToGeneric(kpadStatus.trigger);
 				padData.hw_buttons_h[INPUT_HW_WIIMOTE] = MapKPADCoreToGeneric(kpadStatus.hold);
 				padData.hw_buttons_r[INPUT_HW_WIIMOTE] = MapKPADCoreToGeneric(kpadStatus.release);
-
 
 				// Map IR pointer if active (a touch on the GamePad takes the pointer over in the InputController)
 				if (kpadStatus.posValid && !padData.validPointer) {
@@ -450,7 +438,24 @@ void WutInputDriver::update() {
 					irSmoothInit[i] = false;
 				}
 
-				if (kpadStatus.extensionType == WPAD_EXT_NUNCHUK || kpadStatus.extensionType == WPAD_EXT_MPLUS_NUNCHUK) {
+				// With anything plugged in it is held vertically, never sideways
+				const bool extensionPlugged = (kpadStatus.extensionType != WPAD_EXT_CORE);
+				controller[i]->setSideways(!extensionPlugged && getWiimoteOrientation() == WIIMOTE_ORIENTATION_HORIZONTAL);
+
+				if (kpadStatus.extensionType == WPAD_EXT_CLASSIC || kpadStatus.extensionType == WPAD_EXT_MPLUS_CLASSIC) {
+					padData.hw_connected[INPUT_HW_CLASSIC] = true;
+					padData.hw_buttons_d[INPUT_HW_CLASSIC] = MapKPADClassicToGeneric(kpadStatus.classic.trigger);
+					padData.hw_buttons_h[INPUT_HW_CLASSIC] = MapKPADClassicToGeneric(kpadStatus.classic.hold);
+					padData.hw_buttons_r[INPUT_HW_CLASSIC] = MapKPADClassicToGeneric(kpadStatus.classic.release);
+
+					padData.hw_stickX[INPUT_HW_CLASSIC] = clampf(kpadStatus.classic.leftStick.x, -1.0f, 1.0f);
+					padData.hw_stickY[INPUT_HW_CLASSIC] = clampf(kpadStatus.classic.leftStick.y, -1.0f, 1.0f);
+					padData.hw_substickX[INPUT_HW_CLASSIC] = clampf(kpadStatus.classic.rightStick.x, -1.0f, 1.0f);
+					padData.hw_substickY[INPUT_HW_CLASSIC] = clampf(kpadStatus.classic.rightStick.y, -1.0f, 1.0f);
+					padData.hw_triggerL[INPUT_HW_CLASSIC] = clampf(kpadStatus.classic.leftTrigger, 0.0f, 1.0f);
+					padData.hw_triggerR[INPUT_HW_CLASSIC] = clampf(kpadStatus.classic.rightTrigger, 0.0f, 1.0f);
+				}
+				else if (kpadStatus.extensionType == WPAD_EXT_NUNCHUK || kpadStatus.extensionType == WPAD_EXT_MPLUS_NUNCHUK) {
 					padData.hw_connected[INPUT_HW_NUNCHUK] = true;
 
 					padData.hw_buttons_d[INPUT_HW_NUNCHUK] = MapKPADNunchukToGeneric(kpadStatus.nunchuk.trigger);
@@ -463,10 +468,6 @@ void WutInputDriver::update() {
 					padData.hw_gforceX[INPUT_HW_NUNCHUK] = kpadStatus.nunchuk.acc.x;
 					padData.hw_gforceY[INPUT_HW_NUNCHUK] = kpadStatus.nunchuk.acc.y;
 					padData.hw_gforceZ[INPUT_HW_NUNCHUK] = kpadStatus.nunchuk.acc.z;
-
-					controller[i]->setSideways(false);
-				} else {
-					controller[i]->setSideways(getWiimoteOrientation() == WIIMOTE_ORIENTATION_HORIZONTAL);
 				}
 			}
 

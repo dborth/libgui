@@ -191,9 +191,7 @@ void WutAudioDriver::setVoiceVolume(int32_t voice, int volume) {
 }
 
 void WutAudioDriver::playStream(const uint8_t *data, int32_t length, bool loop, int volume) {
-	if (!isForeground())
-		return;
-
+	streamPriming = true;
 	stopStream();
 	streamVolume = volume;
 
@@ -271,14 +269,26 @@ void WutAudioDriver::playStream(const uint8_t *data, int32_t length, bool loop, 
 			AXSetVoiceState(streamVoiceR, 1);
 		}
 	}
+
+	streamPriming = false;
 }
 
 void WutAudioDriver::handleStreamCallback() {
-	if (!isForeground()) {
-		// Lost the foreground - stop driving the stream voices rather than
-		// continuing to feed/play audio in the background.
-		pauseStream();
+	if (streamPriming)
 		return;
+
+	if (!isForeground()) {
+		// Lost (or don't yet have) the foreground - hold the hardware voices stopped directly. The stream
+		// is not paused, so it picks up again by itself below
+		if (streamVoiceL) AXSetVoiceState(streamVoiceL, 0);
+		if (streamVoiceR) AXSetVoiceState(streamVoiceR, 0);
+		return;
+	}
+
+	// An active, not explicitly paused stream whose hardware voices aren't running is (re)started here
+	if (streamVoiceL && streamVoiceR && oggPlayer.isPlaying() && !oggPlayer.isPaused() && streamVoiceL->state != AX_VOICE_STATE_PLAYING) {
+		AXSetVoiceState(streamVoiceL, 1);
+		AXSetVoiceState(streamVoiceR, 1);
 	}
 
 	if (!streamVoiceL || !streamVoiceR || oggPlayer.isPaused() || streamVoiceL->state != AX_VOICE_STATE_PLAYING)

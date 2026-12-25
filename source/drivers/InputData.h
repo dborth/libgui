@@ -34,7 +34,8 @@ enum InputDataButtons : uint32_t {
 	INPUT_TRIGGER_ZL  = (1 << 15),  // ZL Trigger, Nunchuk Z
 	INPUT_TRIGGER_ZR  = (1 << 16),  // ZR Trigger, GC Z Button
 	INPUT_THUMB_L     = (1 << 17),  // Left Stick Click (L3)
-	INPUT_THUMB_R     = (1 << 18)   // Right Stick Click (R3)
+	INPUT_THUMB_R     = (1 << 18),  // Right Stick Click (R3)
+	INPUT_BTN_ESCAPE  = (1 << 19)   // Keyboard Esc, reported along with B
 };
 
 //!Hardware profile that a set of button or stick values came from (GameCube, Wiimote, Nunchuk, Classic, Wii U Pro, GamePad, Switch, SDL gamepad, keyboard and mouse).
@@ -117,8 +118,8 @@ struct InputPadData {
 	//!The same fields as above, indexed by GuiHardwareProfile, so a driver can report e.g. Wiimote buttons and a Nunchuk stick as separate contributors before they are merged.
 	//!@{
 	bool     hw_connected[INPUT_HW_MAX];   //!< Profile is connected and contributing
-	uint32_t hw_battery_level[INPUT_HW_MAX]; //!< Battery, 0-100, per profile; only drivers that can read a battery fill it (the Switch controllers)
-	bool     hw_charging[INPUT_HW_MAX];      //!< Plugged in / charging, per profile
+	uint32_t hw_battery_level[INPUT_HW_MAX]; //!< Battery, 0-100, per profile: Wiimote (any KPAD/WPAD device), GamePad, SDL gamepad and the Switch controllers fill it
+	bool     hw_charging[INPUT_HW_MAX];      //!< GamePad, SDL gamepad or Switch controller plugged in / charging
 	uint32_t hw_buttons_d[INPUT_HW_MAX];   //!< Buttons pressed this frame, per profile
 	uint32_t hw_buttons_h[INPUT_HW_MAX];   //!< Buttons held this frame, per profile
 	uint32_t hw_buttons_r[INPUT_HW_MAX];   //!< Buttons released this frame, per profile
@@ -137,7 +138,20 @@ struct InputPadData {
 	float    hw_yaw[INPUT_HW_MAX];         //!< Orientation yaw, per profile
 	//!@}
 
+	//!\name A handheld's own controls (SDL/Linux)
+	//!A handheld's built-in gamepad is not a player. It rides on channel 0, next to whatever external pad has that
+	//!channel, and is shown like the Wii U GamePad. Its buttons are reported in INPUT_HW_GAMEPAD with the external
+	//!pad's, so they share one mapping. These fields tell the two apart for display. Other platforms leave them false.
+	//!@{
+	bool     handheld;                //!< The handheld's own controls contribute to this channel (channel 0 only)
+	uint32_t handheld_battery_level;  //!< The handheld's battery, 0-100
+	bool     handheld_charging;       //!< The handheld is plugged in
+	bool     external_pad;            //!< A gamepad of its own, not the handheld's, is on this channel
+	//!@}
+
 	InputPadData() {
+		handheld = handheld_charging = external_pad = false;
+		handheld_battery_level = 0;
 		buttons_d = buttons_h = buttons_r = 0;
 		stickX = stickY = substickX = substickY = 0.0f;
 		gforceX = gforceY = gforceZ = 0.0f;
@@ -160,3 +174,10 @@ struct InputPadData {
 		}
 	}
 };
+
+//!Converts the Wii U GamePad's raw battery reading (0 while charging, else 1-4 bars)
+static inline void DrcBatteryFromRaw(uint8_t raw, uint32_t& level, bool& charging)
+{
+	charging = (raw == 0);
+	level = (raw >= 4 || charging) ? 100 : raw * 25;
+}

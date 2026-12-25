@@ -30,7 +30,14 @@ enum class Status
 	//! Wii U: the OS has taken (or is taking) the foreground away, eg. for
 	//! the HOME menu. Nothing may be drawn or prompted. May go back to Running.
 	Paused,
-	Exiting
+	//! Shutting down, with the foreground still ours (the app asked to exit,
+	//! or a power button was pressed). Saving is still fine, but nothing is
+	//! drawn or prompted any more.
+	Exiting,
+	//! Wii U and Switch: the OS closed the app while it was in the background
+	//! (eg. Close Software from the HOME menu). Nothing may be drawn, prompted
+	//! or saved - only clean up and exit.
+	Closed
 };
 
 //!A hardware/OS-level system event a Platform can report. These are
@@ -57,6 +64,9 @@ struct PlatformConfig
 	//!Pixels of bundled art per design unit: 1 for the SD set, 2.25 for one drawn for 1080p.
 	//!One number for both axes, as units are square.
 	float assetScale = 1.0f;
+	//!The app's folder name, eg. "myapp". On Linux it is kept in the XDG data and config folders rather
+	//!than in the home folder itself (see SdlFileSystemDriver). The consoles ignore it
+	const char * appFolder = nullptr;
 };
 
 //!Composition root for a platform. Owns the five concrete drivers below
@@ -101,6 +111,14 @@ class Platform
 		
 		//! Current platform lifecycle state (Running, Paused, Exiting).
 		virtual Status getStatus() const = 0;
+		//!Handler for setSaveHandler().
+		typedef void (*SaveHandler)();
+		//!Wii U and Switch only (other platforms never call it): the handler is
+		//!called, on the main thread from inside getSystemEvent(), when the OS is
+		//!about to take the foreground away - the HOME menu, the power button, or
+		//!closing the app. It is the last chance to write to storage, so it
+		//!should only save. The status is no longer Running while it runs.
+		virtual void setSaveHandler(SaveHandler handler) { (void)handler; }
 		//! Transitions platform state to move to Exiting.
 		virtual void triggerExit() = 0;
 		//!True once triggerExit() has been called, or the platform's own
@@ -110,7 +128,10 @@ class Platform
 		//!event source and always reports None, relying entirely on
 		//!triggerExit() - so callers wanting to leave promptly on either
 		//!signal should check this rather than either alone.
-		bool shouldExit() { return getStatus() == Status::Exiting || getSystemEvent() == SystemEvent::ShutdownRequested; }
+		bool shouldExit() { return isExiting() || getSystemEvent() == SystemEvent::ShutdownRequested; }
+		//!True once the platform is shutting down (Exiting or Closed). Only
+		//!reads the status, so any thread may call it.
+		bool isExiting() const { return getStatus() == Status::Exiting || getStatus() == Status::Closed; }
 
 	protected:
 		//!Set by init() in every concrete Platform - store the passed-in

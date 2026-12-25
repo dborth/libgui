@@ -135,6 +135,7 @@ class SdlVideoDriver : public VideoDriver
 		int screenWidth = 0;
 		int screenHeight = 0;
 		int refreshRate = 60;
+		uint64_t nextPresentNs = 0;            //!<earliest time the next frame may go out
 		PixelColor clearColor = { 0, 0, 0, 255 };
 		uint64_t startTick = 0;
 		bool subsystemOpen = false;

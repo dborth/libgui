@@ -65,14 +65,33 @@ class GuiOptionBrowser : public GuiElement
 		GuiButton * arrowUpBtn;
 		GuiButton * arrowDownBtn;
 
-		GuiShape * bgShape;
-		GuiShape * scrollTrack;
+		GuiShape * cardShape;
+		GuiShape * trackShape;
+		GuiShape * thumbShape;		// shows where the visible rows sit in the whole list
+		GuiButton * thumbBtn;		// the thumb's hit area: drag it to scroll
 		GuiShape * arrowUpShape;
 		GuiShape * arrowDownShape;
-		GuiShape * arrowUpIcon;
-		GuiShape * arrowDownIcon;
+		GuiShape * arrowUpGlyph;
+		GuiShape * arrowDownGlyph;
+
+		int rowWidth;
+		int trackHeight;
+		int thumbHeight;			// current thumb size, in pixels
+		int thumbTravel;			// how far the thumb can move, in pixels
+		int dragPos;				// thumb offset while it is being dragged
+		bool dragging;				// the thumb is held and following the pointer
+		int col1X;
+		int col2X;
+		int visibleCount;			// options that are listed (those with a name)
+		int visiblePos;				// listed options before the first row shown
+
+		void updateColumns();
+		void updateThumb();
 
 		GuiTrigger * trigA;
+		GuiTrigger * trigHeldA;
+
+		GuiScrollTouch scroll;		// scrolling by touch: a drag in the list, or a finger on the scrollbar
 
 		bool listChanged;
 		//!\endcond

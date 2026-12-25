@@ -47,7 +47,15 @@ does not report the filesystem's own label. USB support is optional on
 Switch: build with `NX_USB_STORAGE=0` to leave libusbhsfs out, and the USB
 slots simply never appear. On Linux the system does the mounting, so
 `SdlFileSystemDriver` only reports what it finds; a card in the internal reader
-is named "SD Card", and the label is the mount point's folder name.
+is named "SD Card", and the label is the mount point's folder name, which is also
+the drive's name in device lists unless it is only a UUID.
+
+**The home folder on Linux** is its own device, `DEVICE_HOME_DIR`. With
+`PlatformConfig::appFolder` set, a path starting with that folder is found under
+`$XDG_DATA_HOME` (`~/.local/share`), and `getConfigFolder()` gives
+`$XDG_CONFIG_HOME/<app>` (`~/.config`) for settings. Build paths with
+`getPath()` so this applies; `getAppDevice()` names the device the app's own
+files are on.
 
 **Hot-plug.** Devices can be inserted and removed while the app runs.
 `pollStorageDevices()` is meant to be called about once a second from a

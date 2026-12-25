@@ -61,5 +61,6 @@ class WutAudioDriver : public AudioDriver
 
 		uint32_t writeOffset;
 		bool eofSilenceWritten;
+		volatile bool streamPriming = false; //!< playStream() is setting up: the AX callback leaves the stream alone
 		int streamVolume;
 };

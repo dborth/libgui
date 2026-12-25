@@ -42,7 +42,8 @@ all - `platform->getLogger()` returns `nullptr`.
   through the mounted storage. By default the platform points it at
   `debug.log` at the root of the first mounted storage device (SD, then USB on
   Wii; SD on Wii U and Switch; the SD2SP2 card on GameCube; the home folder on
-  Linux). `LogFlushPolicy` picks the
+  Linux, or the app's XDG data folder there when `PlatformConfig::appFolder` is
+  set). `LogFlushPolicy` picks the
   trade-off: `Immediate` flushes every line (safest against a crash or power
   loss), `EveryNWrites` flushes every N lines, and `Never` leaves it to the C
   library and shutdown (fastest).

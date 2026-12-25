@@ -67,6 +67,7 @@ void DefaultSettings()
 int main(int, char **)
 {
 	PlatformConfig platformConfig;
+	platformConfig.appFolder = "libgui"; // Linux: data and settings go in the XDG folders
 #if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 	platformConfig.assetScale = 2.25f; // data/images_hd, drawn for 1080p
 #endif

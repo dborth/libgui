@@ -5,6 +5,23 @@ All notable changes to libgui are documented here. Versions follow
 
 ## [Unreleased]
 
+### Pulled back from the emulators
+
+* **Linux:** handheld controls merge onto player 1 (`SdlInputAssign.h`); pads take Steam's player order; mouse wheel,
+  F1, Shift and `INPUT_BTN_ESCAPE`; the home folder is `DEVICE_HOME_DIR` and `PlatformConfig::appFolder` moves app data
+  and settings to the XDG folders; drives are named by their label; frames are paced where presenting does not wait for
+  vsync. Fixed a data race between the device thread and the menu in `SdlFileSystemDriver`.
+* **Wii U and Switch:** `Platform::setSaveHandler()`, `Status::Closed` and `Platform::isExiting()`, so an app can save
+  before the OS takes the foreground away. On Switch the app is no longer suspended in the background:
+  `getSystemEvent()` waits there instead.
+* **Wii and Wii U:** a Wiimote's buttons and pointer keep working with a Classic Controller plugged in, and it is not
+  treated as sideways with any extension.
+* **Wii U:** the background music resumes by itself after losing the foreground.
+* **Battery:** `hw_battery_level`/`hw_charging` are filled for Wiimotes and the GamePad, and the Switch reports only
+  the Joy-Con that are attached.
+* **GameCube:** a pad's motor is always stopped once nothing wants it running.
+* `GuiOptionBrowser`: card layout with a draggable scrollbar thumb and touch scrolling.
+
 ### Breaking
 
 **The design canvas follows the screen's shape, and its units are square** (`drivers/ViewTransform.h`)

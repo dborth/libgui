@@ -166,6 +166,7 @@ void WiiInputDriver::readWiimote(int channel, InputPadData & padData) {
 	// Always process base Wiimote
 	padData.hw_connected[INPUT_HW_WIIMOTE] = true;
 	padData.battery_level = wpad->battery_level;
+	padData.hw_battery_level[INPUT_HW_WIIMOTE] = wpad->battery_level;
 
 	padData.hw_gforceX[INPUT_HW_WIIMOTE] = wpad->gforce.x;
 	padData.hw_gforceY[INPUT_HW_WIIMOTE] = wpad->gforce.y;
@@ -174,7 +175,11 @@ void WiiInputDriver::readWiimote(int channel, InputPadData & padData) {
 	padData.hw_roll[INPUT_HW_WIIMOTE]    = wpad->orient.roll;
 	padData.hw_yaw[INPUT_HW_WIIMOTE]     = wpad->orient.yaw;
 
-	if (exp_type == WPAD_EXP_NONE) {
+	// A Wii U Pro Controller reports as a Classic Controller, but is not plugged into the Wiimote
+	const bool isWUPC = (exp_type == WPAD_EXP_CLASSIC && wpad->exp.classic.type == 2);
+
+	if (!isWUPC) {
+		// The Wiimote itself: its buttons and IR pointer, whatever is plugged into it
 		padData.hw_buttons_d[INPUT_HW_WIIMOTE] = MapWiimoteToGeneric(wpad->btns_d);
 		padData.hw_buttons_h[INPUT_HW_WIIMOTE] = MapWiimoteToGeneric(wpad->btns_h);
 		padData.hw_buttons_r[INPUT_HW_WIIMOTE] = MapWiimoteToGeneric(wpad->btns_u);
@@ -187,13 +192,14 @@ void WiiInputDriver::readWiimote(int channel, InputPadData & padData) {
 			padData.cursor_angle = wpad->ir.angle;
 		}
 
-		controller[channel]->setSideways(getWiimoteOrientation() == WIIMOTE_ORIENTATION_HORIZONTAL);
+		// With anything plugged in it is held vertically, never sideways
+		controller[channel]->setSideways(exp_type == WPAD_EXP_NONE && getWiimoteOrientation() == WIIMOTE_ORIENTATION_HORIZONTAL);
 	}
-	else if (exp_type == WPAD_EXP_NUNCHUK) {
-		padData.hw_buttons_d[INPUT_HW_WIIMOTE] = MapWiimoteToGeneric(wpad->btns_d);
-		padData.hw_buttons_h[INPUT_HW_WIIMOTE] = MapWiimoteToGeneric(wpad->btns_h);
-		padData.hw_buttons_r[INPUT_HW_WIIMOTE] = MapWiimoteToGeneric(wpad->btns_u);
+	else {
+		controller[channel]->setSideways(false);
+	}
 
+	if (exp_type == WPAD_EXP_NUNCHUK) {
 		padData.hw_connected[INPUT_HW_NUNCHUK] = true;
 		padData.hw_buttons_d[INPUT_HW_NUNCHUK] = MapNunchukToGeneric(wpad->btns_d);
 		padData.hw_buttons_h[INPUT_HW_NUNCHUK] = MapNunchukToGeneric(wpad->btns_h);
@@ -208,20 +214,8 @@ void WiiInputDriver::readWiimote(int channel, InputPadData & padData) {
 		padData.hw_pitch[INPUT_HW_NUNCHUK]   = wpad->exp.nunchuk.orient.pitch;
 		padData.hw_roll[INPUT_HW_NUNCHUK]    = wpad->exp.nunchuk.orient.roll;
 		padData.hw_yaw[INPUT_HW_NUNCHUK]     = wpad->exp.nunchuk.orient.yaw;
-
-		// The Wiimote still points at the sensor bar with a Nunchuk in the other hand
-		if (wpad->ir.valid) {
-			padData.validPointer = true;
-			padData.isTouch = false;
-			padData.cursor_x = wpad->ir.x;
-			padData.cursor_y = wpad->ir.y;
-			padData.cursor_angle = wpad->ir.angle;
-		}
-
-		controller[channel]->setSideways(false);
 	}
 	else if (exp_type == WPAD_EXP_CLASSIC) {
-		bool isWUPC = (wpad->exp.classic.type == 2);
 		int hw = isWUPC ? INPUT_HW_WUPC : INPUT_HW_CLASSIC;
 
 		padData.hw_connected[hw] = true;
@@ -237,10 +231,6 @@ void WiiInputDriver::readWiimote(int channel, InputPadData & padData) {
 		padData.hw_substickY[hw] = NormalizeWPADAnalog(rjs->pos.y, rjs->min.y, rjs->max.y, rjs->center.y);
 		padData.hw_triggerL[hw] = OgcClampf(wpad->exp.classic.l_shoulder, 0.0f, 1.0f);
 		padData.hw_triggerR[hw] = OgcClampf(wpad->exp.classic.r_shoulder, 0.0f, 1.0f);
-		controller[channel]->setSideways(false);
-	}
-	else {
-		controller[channel]->setSideways(false);
 	}
 }
 
@@ -250,6 +240,7 @@ void WiiInputDriver::readGamePad(InputPadData & padData) {
 		return;
 
 	padData.hw_connected[INPUT_HW_DRC] = true;
+	DrcBatteryFromRaw(WiiDRC_Data()->battery, padData.hw_battery_level[INPUT_HW_DRC], padData.hw_charging[INPUT_HW_DRC]);
 	padData.hw_buttons_d[INPUT_HW_DRC] = MapWiiUGamepadToGeneric(WiiDRC_ButtonsDown());
 	padData.hw_buttons_h[INPUT_HW_DRC] = MapWiiUGamepadToGeneric(WiiDRC_ButtonsHeld());
 	padData.hw_buttons_r[INPUT_HW_DRC] = MapWiiUGamepadToGeneric(WiiDRC_ButtonsUp());

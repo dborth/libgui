@@ -519,6 +519,19 @@ void SdlVideoDriver::render()
 		SDL_SubmitGPUCommandBuffer(cmd);
 	}
 
+	// Presenting normally waits for vsync, but not everywhere (WSLg, some compositors and drivers), and the
+	// menu loop and its timing rely on frames going out no faster than refreshRate. So always hold that pace
+	// here; where vsync does wait, this finds it is already late enough and does not sleep
+	{
+		const uint64_t period = 1000000000ULL / (uint64_t)refreshRate;
+		const uint64_t now = SDL_GetTicksNS();
+		if(nextPresentNs == 0 || now > nextPresentNs + 4 * period)
+			nextPresentNs = now; // first frame, or far behind: do not rush to catch up
+		nextPresentNs += period;
+		if(nextPresentNs > now)
+			SDL_DelayPrecise(nextPresentNs - now);
+	}
+
 	// Everything recorded has been sent: what was let go of while it was recorded can go now
 	releaseRetired();
 	vertexCount = 0;

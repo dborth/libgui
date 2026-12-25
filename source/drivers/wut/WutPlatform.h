@@ -29,6 +29,7 @@ class WutPlatform : public Platform
 		SystemEvent getSystemEvent() override;
 		Status getStatus() const override { return status; }
 		void triggerExit() override { status = Status::Exiting; }
+		void setSaveHandler(SaveHandler handler) override { saveHandler = handler; }
 
 		AudioDriver* getAudio() override { return audioDriver; }
 		VideoDriver* getVideo() override { return videoDriver; }
@@ -41,7 +42,12 @@ class WutPlatform : public Platform
 		void shutdown() override;
 
 	private:
+		static uint32_t procSaveCallback(void * context);
+		bool isCemu(); //!< Cemu does not implement SYSLaunchMenu()
+
+		SaveHandler saveHandler = nullptr;
 		Status status = Status::Running;
+		bool procExited = false; //!< WHBProcIsRunning() has returned false
 		WutAudioDriver* audioDriver = nullptr;
 		WutVideoDriver* videoDriver = nullptr;
 		WutInputDriver* inputDriver = nullptr;

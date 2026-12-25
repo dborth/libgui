@@ -175,7 +175,7 @@ void OgcInputDriver::update() {
 
 		driveRumble(i, motorOn);
 
-		if (gamecubeActive) {
+		if (gamecubeActive || !motorOn) {
 			PAD_ControlMotor(i, motorOn ? PAD_MOTOR_RUMBLE : PAD_MOTOR_STOP);
 		}
 	}

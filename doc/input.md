@@ -121,3 +121,13 @@ so none of that logic is duplicated per platform.
 
 
 [Back to the README](../README.md)
+
+## Linux handhelds, wheel and keyboard
+
+A handheld's built-in controls (Steam Deck, ROG Ally, Legion Go and others, see
+`drivers/sdl/SdlInputAssign.h`) are not a separate player. They ride on channel 0
+and are merged with any external pad there; `InputPadData::handheld`,
+`external_pad` and the `handheld_*` battery fields tell them apart for display.
+External pads fill channels in the order Steam or SDL numbers them and keep their
+channel while connected. The mouse wheel steps through menus. Escape also
+reports `INPUT_BTN_ESCAPE`, F1 is Home and Shift is Minus.

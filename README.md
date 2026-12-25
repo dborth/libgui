@@ -228,7 +228,11 @@ pause, or reset, regardless of platform:
   app is not in the foreground (for example while the HOME menu is up, or on
   Switch while the console is asleep); the video drivers skip their work while
   paused (and on Wii U and Switch so does the audio driver: the Switch driver holds its voices and the stream until the app is back), and the app keeps running. On Linux, `Paused` means the window is minimized or hidden. Once the OS asks the app to close, or the app calls
-  `triggerExit()`, the status becomes `Exiting` and stays there.
+  `triggerExit()`, the status becomes `Exiting` and stays there. If the
+  OS closes the app after it has already lost the foreground (Wii U and Switch), the status is `Closed` instead:
+  only clean up and exit. `isExiting()` covers both.
+* `setSaveHandler()` (Wii U and Switch) registers a function called as the foreground is about to be taken away,
+  the last chance to write to storage.
 * `getSystemEvent()` reports hardware/OS events: `ShutdownRequested`
   (the power button on the console or a Wiimote on Wii; a close/standby
   request from Cafe OS on Wii U; the exit request from the Switch's applet

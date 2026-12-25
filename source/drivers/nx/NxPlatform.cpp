@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include "NxPlatform.h"
 
-// Called by libnx from inside appletMainLoop() as the OS sends messages
+// Called by libnx from inside appletMainLoop(), on the main thread, as the OS sends messages
 void NxPlatform::AppletHookCallback(AppletHookType type, void* param)
 {
 	NxPlatform* self = static_cast<NxPlatform*>(param);
@@ -15,16 +15,25 @@ void NxPlatform::AppletHookCallback(AppletHookType type, void* param)
 	switch(type)
 	{
 		case AppletHookType_OnFocusState:
-			// Not in focus: HOME menu, a library applet, or the console is asleep.
-			// Exiting is latched, so a late focus message cannot undo it.
-			if(self->status != Status::Exiting)
-				self->status = (appletGetFocusState() == AppletFocusState_InFocus) ? Status::Running : Status::Paused;
+			if(self->isExiting())
+				break;
+
+			if(appletGetFocusState() == AppletFocusState_InFocus)
+			{
+				self->status = Status::Running;
+			}
+			else if(self->status == Status::Running)
+			{
+				// The foreground is going away (HOME menu, a library applet, sleep). Because the app is not
+				// suspended (see init()), this is the last chance to save before it can be closed from the
+				// HOME menu without being told. Nothing may be drawn from here on.
+				self->status = Status::Paused;
+				if(self->saveHandler)
+					self->saveHandler();
+			}
 			break;
 		case AppletHookType_OnOperationMode:
 			self->docked = (appletGetOperationMode() == AppletOperationMode_Console);
-			break;
-		case AppletHookType_OnExitRequest:
-			self->status = Status::Exiting;
 			break;
 		default:
 			break;
@@ -36,6 +45,15 @@ void NxPlatform::init(const PlatformConfig& config)
 	this->config = config;
 
 	docked = (appletGetOperationMode() == AppletOperationMode_Console);
+
+	// Out of the foreground the OS would suspend the process and, if the player then chose Close Software
+	// from the HOME menu, kill it without a word: nothing could be saved. Not being suspended lets the app
+	// see the focus change, save, and then wait in getSystemEvent() as if it were. Audio and drawing stop.
+	appletSetFocusHandlingMode(AppletFocusHandlingMode_NoSuspend);
+
+	// An exit request then gets a grace period to finish saving, until requestExit() lets go
+	appletLockExit();
+
 	appletHook(&hookCookie, AppletHookCallback, this);
 	hookInstalled = true;
 
@@ -126,22 +144,32 @@ void NxPlatform::shutdown()
 void NxPlatform::requestExit()
 {
 	this->shutdown();
+	appletUnlockExit();
 	exit(0);
 }
 
-//! Pumps the applet message queue. Call once per frame, like WHBProcIsRunning() on Wii U.
+//! Pumps the applet message queue, once per frame like WHBProcIsRunning() on Wii U. Out of the
+//! foreground it does not return: it waits, as ProcUI does, so nothing runs in the background.
+//! Transitions permanently to Exiting (or Closed, if the foreground had already been lost, when
+//! saving is no longer allowed) once the OS asks the app to close.
 SystemEvent NxPlatform::getSystemEvent()
 {
-	// Once latched in Exiting, always report ShutdownRequested
-	if(status == Status::Exiting)
+	// Once latched in Exiting/Closed, always return ShutdownRequested
+	if(isExiting())
 		return SystemEvent::ShutdownRequested;
 
 	// Handles focus, operation mode and exit messages, calling our hook for each
-	if(!appletMainLoop())
+	while(true)
 	{
-		status = Status::Exiting;
-		return SystemEvent::ShutdownRequested;
-	}
+		if(!appletMainLoop())
+		{
+			status = (status == Status::Paused) ? Status::Closed : Status::Exiting;
+			return SystemEvent::ShutdownRequested;
+		}
 
-	return (status == Status::Exiting) ? SystemEvent::ShutdownRequested : SystemEvent::None;
+		if(status != Status::Paused)
+			return SystemEvent::None;
+
+		svcSleepThread(16000000LL);
+	}
 }

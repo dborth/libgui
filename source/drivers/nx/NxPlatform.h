@@ -27,6 +27,7 @@ class NxPlatform : public Platform
 		SystemEvent getSystemEvent() override;
 		Status getStatus() const override { return status; }
 		void triggerExit() override { status = Status::Exiting; }
+		void setSaveHandler(SaveHandler handler) override { saveHandler = handler; }
 		AudioDriver* getAudio() override { return audioDriver; }
 		VideoDriver* getVideo() override { return videoDriver; }
 		InputDriver* getInput() override { return inputDriver; }
@@ -45,6 +46,7 @@ class NxPlatform : public Platform
 
 		AppletHookCookie hookCookie{};
 		bool hookInstalled = false;
+		SaveHandler saveHandler = nullptr;
 		volatile Status status = Status::Running;
 		bool docked = false;
 		NxAudioDriver* audioDriver = nullptr;
