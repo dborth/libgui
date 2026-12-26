@@ -42,9 +42,11 @@ struct NxVertex
 	uint8_t r, g, b, a;  //!<straight RGBA color
 };
 
-//!Switch VideoDriver: deko3d. The UI is always rendered at 1920x1080 and the system scales that
-//!to the panel in handheld mode, so docking and undocking need no change here. The design
-//!canvas is 16:9 (856x480) and placed on it by a viewport.
+//!Switch VideoDriver: deko3d. The swapchain is 1920x1080, and the UI is rendered at that size,
+//!which the system scales to the panel in handheld mode. A frame that needs real screen pixels
+//!(pixel art, video, scanlines) can instead be rendered at the size of the screen with
+//!useTargetResolution(): the panel's 1280x720 in handheld. The design canvas is 16:9 (856x480)
+//!and placed on either by a viewport.
 //!
 //!Draws are recorded straight into the frame's command buffer, with their vertices written to a
 //!per-frame arena. Two frames are in flight: render() submits one and, at the start of the next,
@@ -68,9 +70,24 @@ class NxVideoDriver : public VideoDriver
 		ImageRenderer* getImageRenderer() override { return imageRenderer; }
 		GlyphRenderer* getGlyphRenderer() override { return glyphRenderer; }
 
-		//!Physical pixel size of the render target
+		//!Size of the swapchain images, which the UI fills
 		static const int kTargetWidth = 1920;
 		static const int kTargetHeight = 1080;
+		//!Size of the handheld panel
+		static const int kHandheldWidth = 1280;
+		static const int kHandheldHeight = 720;
+
+		//!\name Rendering at the screen's own resolution
+		//!@{
+		//!Size of the screen in pixels: what useTargetResolution() renders at. Follows docking, from the next frame on
+		int getTargetWidth() const { return targetWidth; }
+		int getTargetHeight() const { return targetHeight; }
+		//!Where the canvas sits at that size. getView() is the UI's, on the whole swapchain image
+		const ViewTransform& getTargetView() const { return targetView; }
+		//!Renders this frame at getTargetWidth() x getTargetHeight(), in the top left of the swapchain
+		//!image, and has only that part shown. Lasts until render(). Call before anything is drawn
+		void useTargetResolution();
+		//!@}
 
 		//!False while the OS has taken the foreground away (HOME menu, sleep): nothing is drawn or presented then
 		bool isForeground() const;
@@ -123,6 +140,8 @@ class NxVideoDriver : public VideoDriver
 			Retired* next;
 		};
 
+		void bindScreen();
+		void updateTargetSize();
 		void createShaders();
 		void createSwapchain();
 		void prepareFrame();
@@ -138,6 +157,13 @@ class NxVideoDriver : public VideoDriver
 		int screenWidth = 0;
 		int screenHeight = 0;
 		PixelColor clearColor = { 0, 0, 0, 255 };
+
+		int targetWidth = kTargetWidth;    //!<size of the screen
+		int targetHeight = kTargetHeight;
+		ViewTransform targetView;
+		int renderWidth = kTargetWidth;    //!<part of the swapchain image the frame being recorded uses
+		int renderHeight = kTargetHeight;
+		ViewTransform renderView;
 		uint64_t startTick = 0;
 
 		ImageRenderer* imageRenderer = nullptr;

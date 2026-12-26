@@ -12,6 +12,7 @@
 
 #include "../Platform.h"
 #include "NxVideoDriver.h"
+#include "NxPlatform.h"
 
 #include "ui_vsh_dksh.h"
 #include "ui_color_fsh_dksh.h"
@@ -125,6 +126,7 @@ void NxVideoDriver::init(int canvasHeight, DisplayAspect aspect)
 
 	createShaders();
 	createSwapchain();
+	updateTargetSize();
 
 	imageRenderer = new NxImageRenderer(this);
 	glyphRenderer = new NxGlyphRenderer(this);
@@ -236,6 +238,8 @@ void NxVideoDriver::clearScreen(const PixelColor& color)
 void NxVideoDriver::prepareFrame()
 {
 	recording = false;
+	// Held for the whole frame, so placement and drawing agree
+	updateTargetSize();
 	if(!isForeground())
 		return;
 
@@ -268,10 +272,10 @@ void NxVideoDriver::prepareFrame()
 	cmdbuf.bindSamplerDescriptorSet(descriptorMem.getGpuAddr() + samplerOffset, 1);
 	cmdbuf.bindUniformBuffer(DkStage_Vertex, 0, descriptorMem.getGpuAddr() + uniformOffset, DK_UNIFORM_BUF_ALIGNMENT);
 
-	dk::ImageView colorTarget{ framebuffers[imageSlot] };
-	cmdbuf.bindRenderTargets(&colorTarget);
-	cmdbuf.setViewports(0, { { view.x, view.y, view.width, view.height, 0.0f, 1.0f } });
-	cmdbuf.setScissors(0, { { 0, 0, (uint32_t)kTargetWidth, (uint32_t)kTargetHeight } });
+	renderWidth = kTargetWidth;
+	renderHeight = kTargetHeight;
+	renderView = view;
+	bindScreen();
 	cmdbuf.clearColor(0, DkColorMask_RGBA, clearColor.r / 255.0f, clearColor.g / 255.0f, clearColor.b / 255.0f, clearColor.a / 255.0f);
 
 	cmdbuf.bindRasterizerState(dk::RasterizerState{}.setCullMode(DkFace_None));
@@ -305,6 +309,8 @@ void NxVideoDriver::presentFrame()
 	Frame & f = frames[frame];
 
 	queue.submitCommands(cmdbuf.finishList());
+	// Read when the image is queued: shows the part of it this frame rendered
+	swapchain.setCrop(0, 0, renderWidth, renderHeight);
 	queue.presentImage(swapchain, imageSlot);
 	queue.signalFence(f.fence, true);
 
@@ -312,6 +318,33 @@ void NxVideoDriver::presentFrame()
 	f.serial = frameSerial;
 	frame = (frame + 1) % kFrames;
 	recording = false;
+}
+
+void NxVideoDriver::bindScreen()
+{
+	dk::ImageView colorTarget{ framebuffers[imageSlot] };
+	cmdbuf.bindRenderTargets(&colorTarget);
+	cmdbuf.setViewports(0, { { renderView.x, renderView.y, renderView.width, renderView.height, 0.0f, 1.0f } });
+	cmdbuf.setScissors(0, { { 0, 0, (uint32_t)renderWidth, (uint32_t)renderHeight } });
+}
+
+void NxVideoDriver::updateTargetSize()
+{
+	const bool docked = static_cast<NxPlatform*>(platform)->isDocked();
+	targetWidth = docked ? kTargetWidth : kHandheldWidth;
+	targetHeight = docked ? kTargetHeight : kHandheldHeight;
+	targetView = ViewTransform::Fit(screenWidth, screenHeight, targetWidth, targetHeight, (float)targetWidth / targetHeight);
+}
+
+void NxVideoDriver::useTargetResolution()
+{
+	if(!recording)
+		return;
+
+	renderWidth = targetWidth;
+	renderHeight = targetHeight;
+	renderView = targetView;
+	bindScreen();
 }
 
 void NxVideoDriver::render()
