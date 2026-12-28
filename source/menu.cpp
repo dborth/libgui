@@ -6,6 +6,7 @@
  ***************************************************************************/
 
 #include <stdio.h>
+#include <math.h>
 #include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
@@ -79,7 +80,14 @@ bool UpdateGui()
 	{
 		if(controller[i]->getPadData().validPointer)
 		{
-			cursorImg[i].setPosition(controller[i]->getPadData().cursor_x - cursorImg[i].getWidth()/2, controller[i]->getPadData().cursor_y - cursorImg[i].getHeight()/2);
+			// The art is cropped to the hand: the point, which it also turns about, is a fifth of its width left of
+			// its centre and 5/14 of its height above
+			const float angle = controller[i]->getPadData().cursor_angle * 0.0174532925f;
+			const float offsetX = cursorImg[i].getWidth() * 0.2f;
+			const float offsetY = cursorImg[i].getHeight() * (5.0f / 14.0f);
+			const float centreX = controller[i]->getPadData().cursor_x + offsetX * cosf(angle) - offsetY * sinf(angle);
+			const float centreY = controller[i]->getPadData().cursor_y + offsetX * sinf(angle) + offsetY * cosf(angle);
+			cursorImg[i].setPosition(lroundf(centreX) - cursorImg[i].getWidth() / 2, lroundf(centreY) - cursorImg[i].getHeight() / 2);
 			cursorImg[i].setAngle(controller[i]->getPadData().cursor_angle);
 			cursorImg[i].draw();
 		}

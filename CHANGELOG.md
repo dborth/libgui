@@ -9,6 +9,7 @@ All notable changes to libgui are documented here. Versions follow
   from the last item to the first
 * A D-pad press puts the stick's pointer away at once
 * The menu preview has a `stick` script command
+* The pointer images are cropped to the hand (40x56, 80x112 HD), about a quarter of the texture memory
 
 ## [4.00] - December 24, 2026
 
