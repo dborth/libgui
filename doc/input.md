@@ -24,7 +24,7 @@ so none of that logic is duplicated per platform.
   `down()`, `left()` and `right()` return true on the press and on each repeat.
 * **Stick as pointer.** `SetStickPointerEnabled(true)` (or `InputController::setStickPointer()`
   for one channel) makes the left stick move the pointer like a mouse instead of stepping
-  through widgets; the D-pad still steps. Speed grows with the square of the
+  through widgets; the D-pad still steps, and a D-pad press puts the pointer away at once. Speed grows with the square of the
   deflection past a 15% deadzone, up to 480 canvas pixels per second. A pointer
   that something else is already showing (IR, touch) is taken over from where it
   is, and handed back when the stick is released; otherwise the stick's pointer

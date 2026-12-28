@@ -200,6 +200,25 @@ int main()
 		CHECK(other.first == 20, "touch is channel 0's");
 	}
 
+	// ---- the stick's pointer gives way to the D-pad at once
+	{
+		InputController c(0);
+		c.setStickPointer(true);
+		InputPadData d;
+		d.stickX = 1.0f;
+		c.update(d, DT);
+		CHECK(c.getPadData().validPointer, "the stick shows the pointer");
+		d.stickX = 0.0f;
+		c.update(d, DT);
+		CHECK(c.getPadData().validPointer, "which stays when the stick is let go");
+		d.buttons_d = d.buttons_h = INPUT_BTN_RIGHT;
+		c.update(d, DT);
+		CHECK(!c.getPadData().validPointer && c.right(), "a D-pad press puts it away and still steps");
+		d.buttons_d = d.buttons_h = 0;
+		c.update(d, DT);
+		CHECK(!c.getPadData().validPointer, "and it stays away");
+	}
+
 	printf("%d checks, %d failures\n", checks, failures);
 	return failures ? 1 : 0;
 }

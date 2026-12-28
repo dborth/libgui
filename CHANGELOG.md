@@ -3,6 +3,13 @@
 All notable changes to libgui are documented here. Versions follow
 `MAJOR.MINOR`; dates are approximate, taken from the commit history.
 
+## [Unreleased]
+
+* Sideways navigation (`GuiNavigate`) stays in its row, moves to the next or previous row at the end of one, and wraps
+  from the last item to the first
+* A D-pad press puts the stick's pointer away at once
+* The menu preview has a `stick` script command
+
 ## [4.00] - December 24, 2026
 
 ### New platforms

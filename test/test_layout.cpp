@@ -179,7 +179,18 @@ int main()
 		CHECK(GuiNavigate(v, 3, NAV_DIR::UP) == 1, "up keeps the column");
 		CHECK(GuiNavigate(v, 1, NAV_DIR::RIGHT) == 2, "right off the end of a row wraps to the next row's first item");
 		CHECK(GuiNavigate(v, 2, NAV_DIR::LEFT) == 1, "left off the start of a row wraps to the previous row's last item");
-		CHECK(GuiNavigate(v, 3, NAV_DIR::RIGHT) == -1 && GuiNavigate(v, 0, NAV_DIR::LEFT) == -1, "no wrap past the first or last item");
+		CHECK(GuiNavigate(v, 3, NAV_DIR::RIGHT) == 0 && GuiNavigate(v, 0, NAV_DIR::LEFT) == 3, "past the last item wraps to the first, and back");
+	}
+	// ---- navigation: a menu page (close at the top right, three tiles, a pair below them, one button at the bottom)
+	{
+		std::vector<GuiNavItem> v = { nav(480, 30, 110, 36), nav(70, 140, 160, 108), nav(240, 140, 160, 108),
+			nav(410, 140, 160, 108), nav(140, 280, 160, 40), nav(324, 282, 180, 36), nav(250, 405, 140, 36) };
+		const int count = (int)v.size();
+		for(int i = 0; i < count; i++)
+		{
+			CHECK(GuiNavigate(v, i, NAV_DIR::RIGHT) == (i + 1) % count, "right visits everything in reading order");
+			CHECK(GuiNavigate(v, i, NAV_DIR::LEFT) == (i + count - 1) % count, "left visits everything in reverse");
+		}
 	}
 	// ---- navigation: unselectable items and uneven layouts
 	{
