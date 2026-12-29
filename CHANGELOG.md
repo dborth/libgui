@@ -5,6 +5,8 @@ All notable changes to libgui are documented here. Versions follow
 
 ## [Unreleased]
 
+* `VideoDriver` can draw to one output at a time (`getOutputCount()`, `getOutputView()`, `setDrawOutput()`), so
+  pixel-exact drawing can fit the Wii U's TV and GamePad separately
 * Sideways navigation (`GuiNavigate`) stays in its row, moves to the next or previous row at the end of one, and wraps
   from the last item to the first
 * A D-pad press puts the stick's pointer away at once
