@@ -101,7 +101,7 @@ export OUTPUT	:=	$(CURDIR)/$(TARGET)
 #---------------------------------------------------------------------------------
 $(BUILD):
 	@[ -d $@ ] || mkdir -p $@
-	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile.wiiu
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/make/wiiu.mk
 	
 #---------------------------------------------------------------------------------
 clean:
@@ -122,9 +122,9 @@ $(OUTPUT).wuhb: $(OUTPUT).rpx
 		--name="libgui Wii U" \
 		--short-name="libgui" \
 		--author="dborth" \
-		--icon=$(dir $(OUTPUT))meta/icon.png \
-		--tv-image=$(dir $(OUTPUT))meta/tv_splash.png \
-		--drc-image=$(dir $(OUTPUT))meta/drc_splash.png
+		--icon=$(dir $(OUTPUT))data/meta/icon.png \
+		--tv-image=$(dir $(OUTPUT))data/meta/tv_splash.png \
+		--drc-image=$(dir $(OUTPUT))data/meta/drc_splash.png
 
 $(OUTPUT).rpx: $(OUTPUT).elf
 $(OUTPUT).elf: $(OFILES)

@@ -192,7 +192,7 @@ cd libdvm && make install && cd ..
 
 ### libusbhsfs (Switch only)
 
-USB drive support on Switch. Optional: build libgui with `make -f Makefile.switch NX_USB_STORAGE=0` to leave it out.
+USB drive support on Switch. Optional: build libgui with `make switch NX_USB_STORAGE=0` to leave it out.
 The ISC build (FAT and exFAT) is the one to use unless you need NTFS or ext and your project can be GPL:
 
 ```sh
@@ -201,7 +201,7 @@ cd libusbhsfs && make BUILD_TYPE=ISC install && cd ..
 ```
 
 The GPL build (`BUILD_TYPE=GPL`, after the dependency step in its README) adds NTFS-3G and lwext4, and then needs
-`-lntfs-3g -llwext4` added to `LIBS` in `Makefile.switch`. Snes9x's own license is not compatible with GPL code, so
+`-lntfs-3g -llwext4` added to `LIBS` in `make/switch.mk`. Snes9x's own license is not compatible with GPL code, so
 Snes9x GX should use the ISC build.
 
 ### libsmb2 (all platforms, once per platform)
@@ -229,11 +229,11 @@ Clone the project you want and build it from its root directory:
 ```sh
 git clone --depth 1 https://github.com/dborth/<project>.git
 cd <project>
-make -f Makefile.wii -j3      # Wii
-make -f Makefile.gc -j3       # GameCube
-make -f Makefile.wiiu -j3     # Wii U
-make -f Makefile.switch -j3   # Switch
-make -f Makefile.linux -j3    # Linux
+make wii -j3      # Wii
+make gc -j3       # GameCube
+make wiiu -j3     # Wii U
+make switch -j3   # Switch
+make linux -j3    # Linux
 ```
 
 Running plain `make` builds all four consoles, so it needs every console dependency
@@ -274,5 +274,5 @@ to the compiler flags. See [Logging](logging.md).
 * **`cannot find -lmxml`**: install `ppc-mxml` (the emulators only). On Switch, run the emulator's
   `.github/scripts/build-mxml-switch.sh` instead (section 1).
 * **Wii U libraries missing on a Wii or GameCube build**: they are not needed.
-  Check you ran the platform-specific Makefile (`make -f Makefile.wii`) rather
+  Check you ran the platform-specific Makefile (`make wii`) rather
   than plain `make`.

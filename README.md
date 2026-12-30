@@ -99,8 +99,8 @@ to the project!
 | Switch | devkitA64 + libnx + deko3d | deko3d | audren | Pro Controller, Joy-Con (pair, handheld, or a single one held sideways), touch screen | SD, up to 3 USB (FAT/exFAT, plus NTFS/ext with the GPL libusbhsfs), SMB |
 | Linux (SteamOS, desktop) | gcc/clang + SDL3 (3.2 or newer) | SDL_GPU (Vulkan) | SDL3 audio | Any SDL gamepad, keyboard, mouse, touch screen | Home folder, up to 3 removable drives (anything the system mounts under `/run/media` or `/media`) |
 
-Wii U, Switch, and Linux render a separate, higher-resolution asset set (`data/images_hd`, selected in `Makefile.wiiu`,
-`Makefile.switch` and `Makefile.linux`). `libgui/` layout code works in one shared coordinate space, 480 units high and as wide as the screen asks for (see below).
+Wii U, Switch, and Linux render a separate, higher-resolution asset set (`data/images_hd`, selected in `make/wiiu.mk`,
+`make/switch.mk` and `make/linux.mk`). `libgui/` layout code works in one shared coordinate space, 480 units high and as wide as the screen asks for (see below).
 
 
 ### Architecture
@@ -276,10 +276,11 @@ platform->requestExit();
 
 ```text
 libgui/
-├── Makefile[.wii|.gc|.wiiu|.switch|.linux]   # per-platform build, dispatched by the top-level Makefile
+├── Makefile                   # make wii|gc|wiiu|switch|linux
+├── make/                      # per-platform build rules, dispatched by the top-level Makefile
 ├── doc/                       # topic guides (also included in the doxygen docs)
-├── data/                      # images (GameCube/Wii), images_hd (Wii U/Switch/Linux), fonts, sounds, lang - bin2o'd into every build
-├── meta/                      # Wii U .wuhb icon/splash assets, Switch .nro icon
+├── data/                      # images (GameCube/Wii), images_hd (Wii U/Switch/Linux), fonts, sounds, lang (bin2o'd into the builds)
+│   └── meta/                  # Wii U .wuhb icon/splash assets, Switch .nro icon
 └── source/
     ├── demo.cpp / demo.h      # entry point / app template
     ├── theme.cpp              # template theme: GuiThemeInit(), the application's look (see doc/theming.md)
@@ -364,11 +365,11 @@ and one set of dependencies, so there is a single build guide for all of them:
 Once the dependencies are installed, from the repository root:
 
 ```sh
-make -f Makefile.wii    # Wii  -> libgui-wii-demo.dol
-make -f Makefile.gc     # GameCube -> libgui-gc-demo.dol
-make -f Makefile.wiiu   # Wii U -> .rpx / .wuhb
-make -f Makefile.switch # Switch -> libgui-switch-demo.nro
-make -f Makefile.linux  # Linux -> libgui-linux-demo (needs only SDL3 and a host compiler, no devkitPro)
+make wii    # Wii  -> libgui-wii-demo.dol
+make gc     # GameCube -> libgui-gc-demo.dol
+make wiiu   # Wii U -> .rpx / .wuhb
+make switch # Switch -> libgui-switch-demo.nro
+make linux  # Linux -> libgui-linux-demo (needs only SDL3 and a host compiler, no devkitPro)
 make                    # builds the four consoles (not Linux; use `make linux`)
 ```
 

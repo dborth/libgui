@@ -119,23 +119,23 @@ jobs:
 
     - name: Build Wii
       if: ${{ matrix.image == 'Wii' }}
-      run: make -f Makefile.wii -j3
+      run: make wii -j3
 
     - name: Build GameCube
       if: ${{ matrix.image == 'GameCube' }}
-      run: make -f Makefile.gc -j3
+      run: make gc -j3
 
     - name: Build Wii U
       if: ${{ matrix.image == 'WiiU' }}
-      run: make -f Makefile.wiiu -j3
+      run: make wiiu -j3
 
     - name: Build Switch
       if: ${{ matrix.image == 'Switch' }}
-      run: make -f Makefile.switch -j3
+      run: make switch -j3
 
     - name: Build Linux
       if: ${{ matrix.image == 'Linux' }}
-      run: make -f Makefile.linux -j3
+      run: make linux -j3
 
     - name: Upload binary artifact (Wii & GameCube)
       if: ${{ matrix.image == 'Wii' || matrix.image == 'GameCube' }}

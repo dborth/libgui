@@ -3,64 +3,44 @@
 #---------------------------------------------------------------------------------
 .SUFFIXES:
 #---------------------------------------------------------------------------------
-ifeq ($(strip $(DEVKITPRO)),)
-$(error "Please set DEVKITPRO in your environment. export DEVKITPRO=<path to>devkitPro")
+ifeq ($(strip $(DEVKITPPC)),)
+$(error "Please set DEVKITPPC in your environment. export DEVKITPPC=<path to>devkitPPC")
 endif
 
-TOPDIR ?= $(CURDIR)
-include $(DEVKITPRO)/libnx/switch_rules
-export	FREETYPE_CFLAGS :=	`$(PORTLIBS)/bin/aarch64-none-elf-pkg-config --cflags freetype2`
-export	FREETYPE_LIBS	:=	`$(PORTLIBS)/bin/aarch64-none-elf-pkg-config --libs --static freetype2`
+include $(DEVKITPRO)/libogc2/gamecube_rules
+export	FREETYPE_CFLAGS :=	`$(DEVKITPRO)/portlibs/ppc/bin/powerpc-eabi-pkg-config --cflags freetype2`
+export	FREETYPE_LIBS	:=	`$(DEVKITPRO)/portlibs/ppc/bin/powerpc-eabi-pkg-config --libs freetype2`
 
 #---------------------------------------------------------------------------------
 # TARGET is the name of the output
 # BUILD is the directory where object files & intermediate files will be placed
 # SOURCES is a list of directories containing source code
 # INCLUDES is a list of directories containing extra header files
-# DATA is a list of directories containing binary data to link in. The deko3d
-# shaders in source/drivers/nx/shaders are compiled to .dksh and linked in the same way.
 #---------------------------------------------------------------------------------
-TARGET		:=	libgui-switch-demo
-BUILD		:=	build_switch
-SOURCES		:=	source source/drivers source/drivers/nx source/libgui source/widgets
+TARGET		:=	libgui-gc-demo
+BUILD		:=	build_gc
+SOURCES		:=	source source/drivers source/drivers/ogc source/drivers/ogc/gamecube \
+				source/libgui source/widgets
 INCLUDES	:=	source
-DATA		:=	data/images_hd data/fonts data/sounds data/lang source/drivers/nx/shaders
-
-APP_TITLE	:=	libgui Switch
-APP_AUTHOR	:=	dborth
-APP_VERSION	:=	4.00
-APP_ICON	:=	$(TOPDIR)/meta/icon_switch.jpg
+DATA		:=	data/images data/fonts data/sounds data/lang
 
 #---------------------------------------------------------------------------------
 # options for code generation
 #---------------------------------------------------------------------------------
-ARCH		:=	-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 
-# NX_USB_STORAGE links libusbhsfs for USB drives. Build with NX_USB_STORAGE=0 to leave it out.
-NX_USB_STORAGE	?=	1
-ifeq ($(NX_USB_STORAGE),1)
-USB_DEFINES	:=	-DNX_USB_STORAGE
-USB_LIBS	:=	-lusbhsfs
-endif
-
-CFLAGS		:=	-g -O2 -Wall -Wextra -ffunction-sections $(ARCH) $(INCLUDE) $(FREETYPE_CFLAGS) -D__SWITCH__ $(USB_DEFINES)
-CXXFLAGS	:=	$(CFLAGS) -std=gnu++17
-ASFLAGS		:=	-g $(ARCH)
-LDFLAGS		=	-specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map) -Wl,--gc-sections
+CFLAGS		=	-g -O2 -Wall -Wextra $(MACHDEP) $(INCLUDE) $(FREETYPE_CFLAGS)
+CXXFLAGS	=	$(CFLAGS) -std=c++11
+LDFLAGS		=	-g $(MACHDEP) -Wl,-Map,$(notdir $@).map
 
 #---------------------------------------------------------------------------------
 # any extra libraries we wish to link with the project
-#
-# usbhsfs, deko3d and smb2 come before libnx, which they depend on. With the ISC build of
-# libusbhsfs that is all; the GPL build also needs -lntfs-3g -llwext4 (see README).
 #---------------------------------------------------------------------------------
-LIBS		:=	-lsmb2 $(USB_LIBS) -ldeko3d -lpng -lz -lvorbisidec -logg $(FREETYPE_LIBS) -lnx
-
+LIBS :=	-liso9660 -lsmb2 -lbba -lpng -lz -lfat -lasnd -logc -lvorbisidec -logg $(FREETYPE_LIBS)
 #---------------------------------------------------------------------------------
 # list of directories containing libraries, this must be the top level containing
 # include and lib
 #---------------------------------------------------------------------------------
-LIBDIRS		:=	$(PORTLIBS) $(LIBNX)
+LIBDIRS	:= $(PORTLIBS)
 
 #---------------------------------------------------------------------------------
 # no real need to edit anything past this point unless you need to add additional
@@ -69,8 +49,7 @@ LIBDIRS		:=	$(PORTLIBS) $(LIBNX)
 ifneq ($(BUILD),$(notdir $(CURDIR)))
 #---------------------------------------------------------------------------------
 
-export OUTPUT	:=	$(CURDIR)/$(TARGET)
-export TOPDIR	:=	$(CURDIR)
+export OUTPUT	:=	$(CURDIR)/$(TARGETDIR)/$(TARGET)
 export VPATH	:=	$(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
 					$(foreach dir,$(DATA),$(CURDIR)/$(dir))
 export DEPSDIR	:=	$(CURDIR)/$(BUILD)
@@ -84,8 +63,7 @@ sFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
 SFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.S)))
 BINFILES	:=	$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.ttf) \
 					$(patsubst %.lang,%.mo,$(wildcard $(dir)/*.lang)) $(wildcard $(dir)/*.png) \
-					$(wildcard $(dir)/*.ogg) $(wildcard $(dir)/*.pcm) \
-					$(patsubst %.glsl,%.dksh,$(wildcard $(dir)/*.glsl))))
+					$(wildcard $(dir)/*.ogg) $(wildcard $(dir)/*.pcm)))
 
 #---------------------------------------------------------------------------------
 # use CXX for linking C++ projects, CC for standard C
@@ -102,31 +80,40 @@ export OFILES := $(OFILES_BIN) $(OFILES_SOURCES)
 
 export HFILES := $(addsuffix .h,$(subst .,_,$(BINFILES)))
 
+
 #---------------------------------------------------------------------------------
 # build a list of include paths
 #---------------------------------------------------------------------------------
 export INCLUDE	:=	$(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
 				$(foreach dir,$(LIBDIRS),-I$(dir)/include) \
-				-I$(CURDIR)/$(BUILD)
+				-I$(CURDIR)/$(BUILD) -I$(LIBOGC_INC)
 
 #---------------------------------------------------------------------------------
 # build a list of library paths
 #---------------------------------------------------------------------------------
-export LIBPATHS	:=	$(foreach dir,$(LIBDIRS),-L$(dir)/lib)
+export LIBPATHS	:=	$(foreach dir,$(LIBDIRS),-L$(dir)/lib) \
+					-L$(LIBOGC_LIB)
 
-export BUILD_EXEFS_SRC := $(TOPDIR)/$(EXEFS_SRC)
-
+export OUTPUT	:=	$(CURDIR)/$(TARGET)
 .PHONY: $(BUILD) clean
 
 #---------------------------------------------------------------------------------
 $(BUILD):
 	@[ -d $@ ] || mkdir -p $@
-	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile.switch
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/make/gc.mk
 
 #---------------------------------------------------------------------------------
 clean:
 	@echo clean ...
-	@rm -fr $(BUILD) $(OUTPUT).nro $(OUTPUT).nacp $(OUTPUT).elf
+	@rm -fr $(BUILD) $(OUTPUT).elf $(OUTPUT).dol
+
+#---------------------------------------------------------------------------------
+run:
+	wiiload $(OUTPUT).dol
+
+#---------------------------------------------------------------------------------
+reload:
+	wiiload -r $(OUTPUT).dol
 
 #---------------------------------------------------------------------------------
 else
@@ -136,27 +123,21 @@ DEPENDS	:=	$(OFILES:.o=.d)
 #---------------------------------------------------------------------------------
 # main targets
 #---------------------------------------------------------------------------------
-all	:	$(OUTPUT).nro
+$(OUTPUT).dol: $(OUTPUT).elf
+$(OUTPUT).elf: $(OFILES)
 
-$(OUTPUT).nro	:	$(OUTPUT).elf $(OUTPUT).nacp
-
-$(OUTPUT).elf	:	$(OFILES)
-
-$(OFILES_SOURCES) : $(HFILES)
-
-NROFLAGS	+=	--icon=$(APP_ICON) --nacp=$(OUTPUT).nacp
-
+$(OFILES_SOURCES): $(HFILES)
 #---------------------------------------------------------------------------------
-# This rule links in binary data with .ttf, .png, .ogg, .pcm and shader extensions
+# This rule links in binary data with .ttf, .png, and .mp3 extensions
 #---------------------------------------------------------------------------------
 %.ttf.o %_ttf.h : %.ttf
 	@echo $(notdir $<)
-	@$(bin2o)
+	$(bin2o)
 
 # The language files are compiled to message catalogs (GNU gettext .mo) and the catalogs are linked in: GuiTextTranslator
 # reads one where it lies. Needs msgfmt (GNU gettext). msgfmt writes nothing for a .lang with no translation in it, so
 # English has no .lang file: it is the text in the program, and needs no catalog.
-.SECONDARY: $(filter %.mo,$(BINFILES)) $(filter %.dksh,$(BINFILES))
+.SECONDARY: $(filter %.mo,$(BINFILES))
 
 %.mo : %.lang
 	@echo msgfmt $(notdir $<)
@@ -166,38 +147,22 @@ NROFLAGS	+=	--icon=$(APP_ICON) --nacp=$(OUTPUT).nacp
 
 %.mo.o %_mo.h : %.mo
 	@echo $(notdir $<)
-	@$(bin2o)
+	$(bin2o)
 
 %.png.o %_png.h : %.png
 	@echo $(notdir $<)
-	@$(bin2o)
+	$(bin2o)
 
 %.ogg.o %_ogg.h : %.ogg
 	@echo $(notdir $<)
-	@$(bin2o)
+	$(bin2o)
 
 %.pcm.o %_pcm.h : %.pcm
 	@echo $(notdir $<)
-	@$(bin2o)
-
-#---------------------------------------------------------------------------------
-# deko3d shaders: GLSL compiled by uam, the stage is taken from the file name
-# (name_vsh.glsl is a vertex shader, name_fsh.glsl a fragment shader)
-#---------------------------------------------------------------------------------
-%_vsh.dksh : %_vsh.glsl
-	@echo {vert} $(notdir $<)
-	@uam -s vert -o $@ $<
-
-%_fsh.dksh : %_fsh.glsl
-	@echo {frag} $(notdir $<)
-	@uam -s frag -o $@ $<
-
-%.dksh.o %_dksh.h : %.dksh
-	@echo $(notdir $<)
-	@$(bin2o)
+	$(bin2o)
 
 -include $(DEPENDS)
 
-#---------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------
 endif
-#---------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------

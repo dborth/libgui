@@ -6,31 +6,31 @@ all: wii gc wiiu switch
 clean: wii-clean gc-clean wiiu-clean switch-clean linux-clean
 
 wii:
-	$(MAKE) -f Makefile.wii
+	$(MAKE) -f make/wii.mk
 
 wii-clean:
-	$(MAKE) -f Makefile.wii clean
+	$(MAKE) -f make/wii.mk clean
 
 gc:
-	$(MAKE) -f Makefile.gc
+	$(MAKE) -f make/gc.mk
 
 gc-clean:
-	$(MAKE) -f Makefile.gc clean
+	$(MAKE) -f make/gc.mk clean
 
 wiiu:
-	$(MAKE) -f Makefile.wiiu
+	$(MAKE) -f make/wiiu.mk
 
 wiiu-clean:
-	$(MAKE) -f Makefile.wiiu clean
+	$(MAKE) -f make/wiiu.mk clean
 
 switch:
-	$(MAKE) -f Makefile.switch
+	$(MAKE) -f make/switch.mk
 
 switch-clean:
-	$(MAKE) -f Makefile.switch clean
+	$(MAKE) -f make/switch.mk clean
 
 linux:
-	$(MAKE) -f Makefile.linux
+	$(MAKE) -f make/linux.mk
 
 linux-clean:
-	$(MAKE) -f Makefile.linux clean
+	$(MAKE) -f make/linux.mk clean
