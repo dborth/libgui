@@ -155,7 +155,7 @@ over. The emulators' released builds are made in the
 Network shares are not built into the Linux build: mount the share with your desktop or `/etc/fstab` and it is an
 ordinary folder.
 
-Run the libgui demo with `./libgui-linux-demo`. It starts borderless fullscreen; set `LIBGUI_WINDOWED=1` for a 1280x720
+Run the libgui demo with `./executables/libgui-linux-demo`. It starts borderless fullscreen; set `LIBGUI_WINDOWED=1` for a 1280x720
 window, and press F11 to switch between the two. The keyboard keys are: arrows (D-pad), Return or Space (A), Escape or
 Backspace (B), X, Y, Q and E (L and R), Z and C (ZL and ZR), Tab (+), Shift (-) and F1 (Home). The mouse points, left
 click is A and right click is B. To run it from Game Mode on a SteamOS device, add it to Steam as a non-Steam game.
@@ -242,13 +242,12 @@ above to be installed; the Linux build is separate (`make linux`). Each platform
 
 | Project | Wii | GameCube | Wii U | Switch | Linux |
 |---|---|---|---|---|---|
-| libgui (demo app) | `libgui-wii-demo.dol` | `libgui-gc-demo.dol` | `libgui-wiiu-demo.wuhb` | `libgui-switch-demo.nro` | `libgui-linux-demo` |
-| Snes9x GX | `executables/snes9xgx-wii.dol` | `executables/snes9xgx-gc.dol` | `executables/snes9xgx-wiiu.wuhb` | `executables/snes9xgx-switch.nro` | `snes9xgx-linux` |
-| FCE Ultra GX | `executables/fceugx-wii.dol` | `executables/fceugx-gc.dol` | `executables/fceugx-wiiu.wuhb` | `executables/fceugx-switch.nro` | `fceugx-linux` |
-| Visual Boy Advance GX | `executables/vbagx-wii.dol` | `executables/vbagx-gc.dol` | `executables/vbagx-wiiu.wuhb` | `executables/vbagx-switch.nro` | `vbagx-linux` |
+| libgui (demo app) | `executables/libgui-wii-demo.dol` | `executables/libgui-gc-demo.dol` | `executables/libgui-wiiu-demo.wuhb` | `executables/libgui-switch-demo.nro` | `executables/libgui-linux-demo` |
+| Snes9x GX | `executables/snes9xgx-wii.dol` | `executables/snes9xgx-gc.dol` | `executables/snes9xgx-wiiu.wuhb` | `executables/snes9xgx-switch.nro` | `executables/snes9xgx-linux` |
+| FCE Ultra GX | `executables/fceugx-wii.dol` | `executables/fceugx-gc.dol` | `executables/fceugx-wiiu.wuhb` | `executables/fceugx-switch.nro` | `executables/fceugx-linux` |
+| Visual Boy Advance GX | `executables/vbagx-wii.dol` | `executables/vbagx-gc.dol` | `executables/vbagx-wiiu.wuhb` | `executables/vbagx-switch.nro` | `executables/vbagx-linux` |
 
-The libgui demo is written to the repository root; the emulators write their console builds to
-`executables/` and the Linux binary to the repository root. The Wii U build produces an `.rpx` and packages it into a `.wuhb` for Aroma. The Switch build produces an
+Every project writes its binaries to `executables/` and its intermediate files to `build/<platform>/`. The Wii U build produces an `.rpx` and packages it into a `.wuhb` for Aroma. The Switch build produces an
 `.nro` for the Homebrew Menu.
 To install a console build, copy it to your SD card as described in the project's
 README (the Wii `.dol` is renamed to `boot.dol` inside `apps/<project>/`).

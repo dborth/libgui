@@ -142,7 +142,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: libgui-${{ matrix.image }}
-        path: "*.dol"
+        path: "executables/*.dol"
 
     - name: Upload binary artifact (Wii U)
       if: ${{ matrix.image == 'WiiU' }}
@@ -150,22 +150,22 @@ jobs:
       with:
         name: libgui-${{ matrix.image }}
         path: |
-          *.rpx
-          *.wuhb
+          executables/*.rpx
+          executables/*.wuhb
 
     - name: Upload binary artifact (Switch)
       if: ${{ matrix.image == 'Switch' }}
       uses: actions/upload-artifact@v4
       with:
         name: libgui-${{ matrix.image }}
-        path: "*.nro"
+        path: "executables/*.nro"
 
     - name: Upload binary artifact (Linux)
       if: ${{ matrix.image == 'Linux' }}
       uses: actions/upload-artifact@v4
       with:
         name: libgui-${{ matrix.image }}
-        path: libgui-linux-demo
+        path: executables/libgui-linux-demo
 
   docs:
     name: Documentation

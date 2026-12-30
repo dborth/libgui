@@ -8,6 +8,7 @@
 
 #---------------------------------------------------------------------------------
 # TARGET is the name of the output
+# TARGETDIR is the directory where the final binaries are placed
 # BUILD is the directory where object files & intermediate files will be placed
 # SOURCES is a list of directories containing source code
 # INCLUDES is a list of directories containing extra header files
@@ -15,7 +16,8 @@
 # source/drivers/sdl/shaders are compiled to SPIR-V and linked in the same way.
 #---------------------------------------------------------------------------------
 TARGET		:=	libgui-linux-demo
-BUILD		:=	build_linux
+TARGETDIR	:=	executables
+BUILD		:=	build/linux
 SOURCES		:=	source source/drivers source/drivers/sdl source/libgui source/widgets
 INCLUDES	:=	source
 DATA		:=	data/images_hd data/fonts data/sounds data/lang source/drivers/sdl/shaders
@@ -36,10 +38,10 @@ LIBS		:=	$(shell $(PKG_CONFIG) --libs $(PACKAGES)) -lpthread -lm
 # no real need to edit anything past this point unless you need to add additional
 # rules for different file extensions
 #---------------------------------------------------------------------------------
-ifneq ($(BUILD),$(notdir $(CURDIR)))
+ifeq ($(filter %/$(BUILD),$(CURDIR)),)
 #---------------------------------------------------------------------------------
 
-export OUTPUT	:=	$(CURDIR)/$(TARGET)
+export OUTPUT	:=	$(CURDIR)/$(TARGETDIR)/$(TARGET)
 export TOPDIR	:=	$(CURDIR)
 export VPATH	:=	$(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
 					$(foreach dir,$(DATA),$(CURDIR)/$(dir))
@@ -61,6 +63,7 @@ export INCLUDE			:=	$(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) -I$(CURDIR)/$(
 
 $(BUILD):
 	@[ -d $@ ] || mkdir -p $@
+	@[ -d $(TARGETDIR) ] || mkdir -p $(TARGETDIR)
 	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/make/linux.mk
 
 clean:

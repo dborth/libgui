@@ -365,11 +365,11 @@ and one set of dependencies, so there is a single build guide for all of them:
 Once the dependencies are installed, from the repository root:
 
 ```sh
-make wii    # Wii  -> libgui-wii-demo.dol
-make gc     # GameCube -> libgui-gc-demo.dol
-make wiiu   # Wii U -> .rpx / .wuhb
-make switch # Switch -> libgui-switch-demo.nro
-make linux  # Linux -> libgui-linux-demo (needs only SDL3 and a host compiler, no devkitPro)
+make wii    # Wii  -> executables/libgui-wii-demo.dol
+make gc     # GameCube -> executables/libgui-gc-demo.dol
+make wiiu   # Wii U -> executables/libgui-wiiu-demo.wuhb
+make switch # Switch -> executables/libgui-switch-demo.nro
+make linux  # Linux -> executables/libgui-linux-demo (needs only SDL3 and a host compiler, no devkitPro)
 make                    # builds the four consoles (not Linux; use `make linux`)
 ```
 

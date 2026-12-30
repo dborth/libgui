@@ -13,12 +13,14 @@ export	FREETYPE_LIBS	:=	`$(DEVKITPRO)/portlibs/ppc/bin/powerpc-eabi-pkg-config -
 
 #---------------------------------------------------------------------------------
 # TARGET is the name of the output
+# TARGETDIR is the directory where the final binaries are placed
 # BUILD is the directory where object files & intermediate files will be placed
 # SOURCES is a list of directories containing source code
 # INCLUDES is a list of directories containing extra header files
 #---------------------------------------------------------------------------------
 TARGET		:=	libgui-wiiu-demo
-BUILD		:=	build_wiiu
+TARGETDIR	:=	executables
+BUILD		:=	build/wiiu
 SOURCES		:=	source source/drivers source/drivers/wut source/drivers/wut/shaders source/libgui source/widgets
 INCLUDES	:=	source
 DATA		:=	data/images_hd data/fonts data/sounds data/lang
@@ -48,9 +50,10 @@ LIBDIRS	:= $(PORTLIBS) $(WUT_ROOT) $(WUT_ROOT)/usr
 # no real need to edit anything past this point unless you need to add additional
 # rules for different file extensions
 #---------------------------------------------------------------------------------
-ifneq ($(BUILD),$(notdir $(CURDIR)))
+ifeq ($(filter %/$(BUILD),$(CURDIR)),)
 #---------------------------------------------------------------------------------
 
+export TOPDIR	:=	$(CURDIR)
 export OUTPUT	:=	$(CURDIR)/$(TARGETDIR)/$(TARGET)
 export VPATH	:=	$(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
 					$(foreach dir,$(DATA),$(CURDIR)/$(dir))
@@ -95,12 +98,13 @@ export INCLUDE	:=	$(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
 #---------------------------------------------------------------------------------
 export LIBPATHS	:=	$(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 
-export OUTPUT	:=	$(CURDIR)/$(TARGET)
+export OUTPUT	:=	$(CURDIR)/$(TARGETDIR)/$(TARGET)
 .PHONY: $(BUILD) clean
 
 #---------------------------------------------------------------------------------
 $(BUILD):
 	@[ -d $@ ] || mkdir -p $@
+	@[ -d $(TARGETDIR) ] || mkdir -p $(TARGETDIR)
 	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/make/wiiu.mk
 	
 #---------------------------------------------------------------------------------
@@ -122,9 +126,9 @@ $(OUTPUT).wuhb: $(OUTPUT).rpx
 		--name="libgui Wii U" \
 		--short-name="libgui" \
 		--author="dborth" \
-		--icon=$(dir $(OUTPUT))data/meta/icon.png \
-		--tv-image=$(dir $(OUTPUT))data/meta/tv_splash.png \
-		--drc-image=$(dir $(OUTPUT))data/meta/drc_splash.png
+		--icon=$(TOPDIR)/data/meta/icon.png \
+		--tv-image=$(TOPDIR)/data/meta/tv_splash.png \
+		--drc-image=$(TOPDIR)/data/meta/drc_splash.png
 
 $(OUTPUT).rpx: $(OUTPUT).elf
 $(OUTPUT).elf: $(OFILES)

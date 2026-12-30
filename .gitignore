@@ -1,17 +1,10 @@
 build/
+executables/
 *.dol
 *.elf
-/*.rpx
-/*.wuhb
-/*.nro
-/*.nacp
 /.project
 /.settings/
 /.cproject
-/build_gc/
-/build_wii/
-/build_wiiu/
-/build_switch/
 /docs/
 /test/out/
 /test/geometry_test
@@ -22,5 +15,3 @@ build/
 /test/ui_test
 /test/popover_test
 /test/controller_test
-/build_linux/
-/libgui-linux-demo
