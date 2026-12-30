@@ -1,4 +1,10 @@
-## libgui
+<h2>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dborth/libgui/master/data/meta/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/dborth/libgui/master/data/meta/logo.svg" alt="libgui" width="360">
+  </picture>
+</h2>
+
 https://github.com/dborth/libgui (Under GPL License)
 
 [API documentation](https://dborth.github.io/libgui/) ·
