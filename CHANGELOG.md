@@ -5,6 +5,7 @@ All notable changes to libgui are documented here. Versions follow
 
 ## [Unreleased]
 
+* Fixed a button staying enlarged when the D-pad moved the highlight off it after a pointer had been over it
 * `GuiTooltip`: a short label in a bubble beside a control, shown after it has been pointed at or highlighted for
   half a second. Set one with `GuiButton::setTooltip()`, or `.tooltip("...")` on a `ui.button()`. It is drawn over the
   rest of the screen by the root `GuiWindow`; the demo's Settings tiles have one each

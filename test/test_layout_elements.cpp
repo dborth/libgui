@@ -247,6 +247,33 @@ int main()
 		CHECK(count.updates == 1, "a hidden layout does not update its items (%d)", count.updates);
 	}
 
+	// a button that grew under the pointer shrinks back however the highlight leaves it
+	{
+		GuiButton b(100, 40);
+		b.setRumble(false);
+		b.setEffectGrow();
+		InputController c(0);
+		InputPadData pad = {};
+		pad.validPointer = true;
+		pad.cursor_x = 10;
+		pad.cursor_y = 10;
+		c.update(pad, 0);
+		auto frames = [&]{ for(int i = 0; i < 10; ++i) b.draw(); };
+
+		b.update(&c);
+		frames();
+		CHECK(b.getScale() > 1.09f, "grown under the pointer: %f", b.getScale());
+
+		b.resetState();
+		b.setState(STATE::SELECTED, 0);
+		frames();
+		CHECK(b.getScale() > 1.09f, "stays grown when reset and highlighted again: %f", b.getScale());
+
+		b.resetState(); // as the D-pad does, with no pointer
+		frames();
+		CHECK(b.getScale() > 0.99f && b.getScale() < 1.01f, "shrinks back: %f", b.getScale());
+	}
+
 	printf("%d checks, %d failures\n", checks, failures);
 	return failures ? 1 : 0;
 }
