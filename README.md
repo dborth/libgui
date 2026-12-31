@@ -324,6 +324,7 @@ libgui/
     │   ├── GuiElement, GuiWindow, GuiButton, GuiImage, GuiImageData,
     │   │   GuiText, GuiTextRenderer, GuiTextTranslator, GuiTrigger
     │   ├── GuiSound, GuiSoundOggPlayer
+    │   ├── GuiTooltip                  # a label in a bubble beside a highlighted control
     │   ├── GuiScrollTouch, GuiScroll.h   # touch scrolling for a list of rows with a scrollbar
     │   └── ...
     │

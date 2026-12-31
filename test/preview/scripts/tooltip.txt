@@ -1,0 +1,15 @@
+# Settings tiles' tooltips: not yet due, due, on another tile, and following a D-pad highlight
+wait 90
+point c+0 193
+wait 10
+snap tooltip_early
+wait 40
+snap tooltip_pointer
+point c+0 287
+wait 50
+snap tooltip_second_row
+nopoint
+wait 5
+press up
+wait 50
+snap tooltip_dpad

@@ -349,12 +349,12 @@ static int MenuSettings()
 	page.add(ui.label("Settings").fontSize(32));
 	page.addSpace();
 	page.add(ui.grid(3).gap(16)
-		.add(tile("File Browser", [&]{ menu = MENU_BROWSE_DEVICES; }))
-		.add(tile("Shapes", [&]{ menu = MENU_SHAPES; }))
-		.add(tile("Saving & Loading", [&]{ menu = MENU_SETTINGS_FILE; }))
-		.add(tile(menuLabel, [&]{ overlay = true; }))
-		.add(tile("Layout", [&]{ menu = MENU_LAYOUT; }))
-		.add(tile("Network", [&]{ menu = MENU_SETTINGS_NETWORK; })));
+		.add(tile("File Browser", [&]{ menu = MENU_BROWSE_DEVICES; }).tooltip("Browse storage devices"))
+		.add(tile("Shapes", [&]{ menu = MENU_SHAPES; }).tooltip("Shapes drawn in code"))
+		.add(tile("Saving & Loading", [&]{ menu = MENU_SETTINGS_FILE; }).tooltip("Devices and folders"))
+		.add(tile(menuLabel, [&]{ overlay = true; }).tooltip("System menu"))
+		.add(tile("Layout", [&]{ menu = MENU_LAYOUT; }).tooltip("Rows, columns and grids"))
+		.add(tile("Network", [&]{ menu = MENU_SETTINGS_NETWORK; }).tooltip("Network share settings")));
 	page.addSpace();
 	page.add(ui.row().gap(24)
 		.add(ui.button("Exit").size(200, 48).onClick([&]{ menu = MENU_EXIT; platform->triggerExit(); }))

@@ -315,6 +315,9 @@ void GuiButton::draw()
 		}
 	}
 
+	if(tooltip)
+		tooltip->track(*this, state == STATE::SELECTED || state == STATE::HELD);
+
 	this->updateEffects();
 }
 
@@ -327,6 +330,8 @@ void GuiButton::resetText()
 		if(labelOver[i])
 			labelOver[i]->resetText();
 	}
+	if(tooltip)
+		tooltip->resetText();
 }
 
 void GuiButton::update(InputController * controller)

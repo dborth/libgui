@@ -91,6 +91,22 @@ int main()
 		CHECK(GuiPopover::maxHeight(SH, none) == SH - 2 * gap, "no bars: the whole screen less the gaps");
 	}
 
+	// tooltip placement
+	{
+		typedef GuiTooltip::SIDE SIDE;
+		GuiTooltip::Position t = GuiTooltip::place(300, 200, 40, 40, 100, 30, SW, SH, SIDE::ABOVE);
+		CHECK(t.side == SIDE::ABOVE && t.x == 270 && t.y == 200 - GuiTooltip::TAIL_H - 30, "centered above: %d,%d", t.x, t.y);
+		CHECK(t.tailX == 50 - GuiTooltip::TAIL_W / 2, "tail under the middle: %d", t.tailX);
+		t = GuiTooltip::place(300, 10, 40, 40, 100, 30, SW, SH, SIDE::ABOVE);
+		CHECK(t.side == SIDE::BELOW && t.y == 50 + GuiTooltip::TAIL_H, "no room above: below, %d", t.y);
+		t = GuiTooltip::place(300, SH - 40, 40, 40, 100, 30, SW, SH, SIDE::BELOW);
+		CHECK(t.side == SIDE::ABOVE, "no room below: above");
+		t = GuiTooltip::place(0, 200, 20, 20, 100, 30, SW, SH, SIDE::ABOVE);
+		CHECK(t.x == 4 && t.tailX >= 0 && t.tailX < 20, "kept on the left of the screen, tail follows: %d,%d", t.x, t.tailX);
+		t = GuiTooltip::place(SW - 20, 200, 20, 20, 100, 30, SW, SH, SIDE::ABOVE);
+		CHECK(t.x == SW - 104 && t.tailX + GuiTooltip::TAIL_W <= 100, "kept on the right: %d,%d", t.x, t.tailX);
+	}
+
 	printf("%d checks, %d failures\n", checks, failures);
 	return failures ? 1 : 0;
 }

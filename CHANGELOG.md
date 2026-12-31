@@ -5,6 +5,9 @@ All notable changes to libgui are documented here. Versions follow
 
 ## [Unreleased]
 
+* `GuiTooltip`: a short label in a bubble beside a control, shown after it has been pointed at or highlighted for
+  half a second. Set one with `GuiButton::setTooltip()`, or `.tooltip("...")` on a `ui.button()`. It is drawn over the
+  rest of the screen by the root `GuiWindow`; the demo's Settings tiles have one each
 * `VideoDriver` can draw to one output at a time (`getOutputCount()`, `getOutputView()`, `setDrawOutput()`), so
   pixel-exact drawing can fit the Wii U's TV and GamePad separately
 * Sideways navigation (`GuiNavigate`) stays in its row, moves to the next or previous row at the end of one, and wraps

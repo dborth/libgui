@@ -53,7 +53,7 @@ FT_CFLAGS ?= $(shell pkg-config --cflags freetype2 2>/dev/null || echo -I/usr/in
 # theme.cpp is the template application's GuiThemeInit(): the core defines no look of its own
 HOST_SRC = host_stubs.cpp ../source/theme.cpp ../source/drivers/Mutex.cpp $(addprefix ../source/libgui/, GuiLayout.cpp GuiWindow.cpp GuiElement.cpp GuiLayoutSolver.cpp \
 	GuiGeometry.cpp GuiUi.cpp GuiButton.cpp GuiShape.cpp GuiPaint.cpp GuiTheme.cpp GuiText.cpp \
-	GuiGlyph.cpp GuiMeshCache.cpp GuiSound.cpp GuiPopover.cpp GuiTextTranslator.cpp)
+	GuiGlyph.cpp GuiMeshCache.cpp GuiSound.cpp GuiPopover.cpp GuiTooltip.cpp GuiTextTranslator.cpp)
 
 elements_test: test_layout_elements.cpp $(HOST_SRC)
 	$(CXX) $(CXXFLAGS) -I../source $(FT_CFLAGS) -o $@ test_layout_elements.cpp $(HOST_SRC)
